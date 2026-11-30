@@ -59,7 +59,8 @@ test('Auth + Functions + Firestore: Duel, Survival and Time Trial use trusted se
                 bestStreak: 0
             },
             preferences: { theme: 'night' },
-            friends: ['legacy-friend']
+            friends: ['legacy-friend'],
+            shopInventory: { skip: 1, fifty: 1 }
         });
         await db.collection('users').doc(bob.uid).set({
             experience: 0, weeklyExperience: 0, coins: 0, wins: 0,
@@ -104,7 +105,34 @@ test('Auth + Functions + Firestore: Duel, Survival and Time Trial use trusted se
 
             let question = started.question;
             let lastAnswer;
-            for (let index = 0; index < scenario.count; index++) {
+            let firstAnswerIndex = 0;
+            if (scenario.mode === 'survival') {
+                const operationId = randomUUID();
+                const skipped = await invoke(alice, 'useBonus', {
+                    sessionId: started.sessionId,
+                    questionId: question.id,
+                    effect: 'skip',
+                    operationId,
+                    language: 'en'
+                });
+                assert.equal(skipped.status, 200, JSON.stringify(skipped.body));
+                assert.equal(skipped.body.result.skipped, true);
+                assert.equal(skipped.body.result.progress.lives, 3);
+                assert.equal(skipped.body.result.inventoryCount, 0);
+                const replay = await invoke(alice, 'useBonus', {
+                    sessionId: started.sessionId,
+                    questionId: question.id,
+                    effect: 'skip',
+                    operationId,
+                    language: 'en'
+                });
+                assert.equal(replay.status, 200, JSON.stringify(replay.body));
+                assert.equal(replay.body.result.replayed, true);
+                assert.equal(replay.body.result.progress.answeredQuestions, 1);
+                question = skipped.body.result.nextQuestion;
+                firstAnswerIndex = 1;
+            }
+            for (let index = firstAnswerIndex; index < scenario.count; index++) {
                 const answerPayload = {
                     sessionId: started.sessionId,
                     questionId: question.id,
@@ -165,6 +193,8 @@ test('Auth + Functions + Firestore: Duel, Survival and Time Trial use trusted se
         assert.equal(aliceProfile.experience, expectedXp);
         assert.equal(aliceProfile.weeklyExperience, expectedXp);
         assert.equal(aliceProfile.quizzesCompleted, 3);
+        assert.equal(aliceProfile.shopInventory.skip, 0);
+        assert.equal(aliceProfile.shopInventory.fifty, 1);
         assert.equal(aliceProfile.stats.totalGames, 3);
         assert.equal(aliceProfile.stats.totalQuestions, 6);
         assert.equal(aliceProfile.stats.correctAnswers,
