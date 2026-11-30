@@ -86,7 +86,8 @@ function setup(random = () => 0.99) {
         quizzesCompleted: 0,
         stats: { totalGames: 0, totalQuestions: 0, correctAnswers: 0, totalWins: 2, bestStreak: 1 },
         email: 'private@example.test',
-        friends: ['friend']
+        friends: ['friend'],
+        shopInventory: { skip: 1, fifty: 1 }
     });
     const store = createQuizFirestoreStore(db);
     const service = createModeSessionService({ catalog, store, random });
