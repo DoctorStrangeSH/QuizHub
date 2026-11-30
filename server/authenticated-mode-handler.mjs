@@ -3,6 +3,7 @@ import { claimModeSessionReward } from './quiz-mode-reward-claim.mjs';
 const allowed = {
     start: ['mode', 'category', 'difficulty', 'count', 'language'],
     answer: ['sessionId', 'questionId', 'answerIndex', 'language'],
+    useBonus: ['sessionId', 'questionId', 'effect', 'operationId', 'language'],
     resume: ['sessionId', 'language'],
     claim: ['sessionId']
 };
@@ -16,7 +17,7 @@ function principal(context) {
 }
 
 export function createAuthenticatedModeHandler({ service, store }) {
-    if (!service || ['start', 'answer', 'resume'].some(key => typeof service[key] !== 'function') ||
+    if (!service || ['start', 'answer', 'resume', 'useBonus'].some(key => typeof service[key] !== 'function') ||
         !store || typeof store.runTransaction !== 'function') {
         throw new Error('INVALID_SERVICE_CONFIGURATION');
     }
