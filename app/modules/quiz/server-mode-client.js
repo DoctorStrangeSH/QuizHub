@@ -67,6 +67,15 @@ export function createServerModeClient({ invoke, claimOperation = 'claim', suppo
             return request('answer', { sessionId, questionId, answerIndex, language });
         },
 
+        async useBonus({ sessionId, questionId, effect, operationId, language = 'ru' }) {
+            requireString(sessionId, 'INVALID_SESSION_ID');
+            requireString(questionId, 'INVALID_QUESTION_ID');
+            requireString(operationId, 'INVALID_BONUS_OPERATION_ID');
+            if (!['skip', 'fifty'].includes(effect)) throw new Error('INVALID_BONUS');
+            if (!LANGUAGES.has(language)) throw new Error('INVALID_LANGUAGE');
+            return request('useBonus', { sessionId, questionId, effect, operationId, language });
+        },
+
         async resume({ sessionId, language = 'ru' }) {
             requireString(sessionId, 'INVALID_SESSION_ID');
             if (!LANGUAGES.has(language)) throw new Error('INVALID_LANGUAGE');
