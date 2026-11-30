@@ -201,6 +201,7 @@ export function createModeSessionService({
                         progress: publicProgress(stored.modeState),
                         finished: nextIndex >= stored.questions.length ||
                             (stored.domainMode === 'survival' && stored.modeState.lives <= 0),
+                        questionDeadlineAt: stored.questionDeadlineAt ?? null,
                         nextQuestion: nextIndex >= stored.questions.length ||
                             (stored.domainMode === 'survival' && stored.modeState.lives <= 0)
                             ? null
