@@ -58,6 +58,7 @@ export async function loadShopItems(tab = 'themes') {
         const equippedFrame = profile.equippedFrame || 'frame_default';
         const equippedParticles = profile.equippedParticles || 'particles_default';
         const activeBonuses = profile.activeBonuses || {};
+        const shopInventory = profile.shopInventory || {};
         let items = [];
         if (tab === 'themes') items = SHOP_ITEMS.themes;
         else if (tab === 'frames') items = SHOP_ITEMS.frames;
@@ -69,11 +70,24 @@ export async function loadShopItems(tab = 'themes') {
             const name = isRU ? item.nameRU : item.nameEN;
             const desc = isRU ? item.descRU : item.descEN;
             if (tab === 'bonuses') {
-                const isActive = activeBonuses[item.effect] && activeBonuses[item.effect] > Date.now();
+                const isConsumable = item.duration === 0;
+                const storedCount = shopInventory[item.effect] ?? 0;
+                const inventoryCount = Number.isSafeInteger(storedCount) && storedCount >= 0 ? storedCount : 0;
+                const isActive = !isConsumable && activeBonuses[item.effect] && activeBonuses[item.effect] > Date.now();
                 let btn;
-                if (isActive) { const r = Math.ceil((activeBonuses[item.effect] - Date.now()) / 60000); btn = `<button class="shop-btn equipped">✅ Активен (${r} мин)</button>`; }
-                else { const c = coins >= item.price; btn = `<button class="shop-btn buy ${c ? '' : 'cant-buy'}" onclick="window.buyBonus('${item.id}',${item.price},'${item.effect}',${item.duration})" ${c ? '' : 'disabled'}>🛒 ${item.price} 🪙</button>`; }
-                return `<div class="shop-item glass-card ${isActive ? 'equipped-item' : ''}"><div class="shop-item-icon">${item.icon}</div><div class="shop-item-info"><h4 class="shop-item-name">${name}</h4><p class="shop-item-desc">${desc}</p></div><div class="shop-item-action">${btn}</div></div>`;
+                if (isConsumable) {
+                    const c = coins >= item.price;
+                    btn = `<button class="shop-btn buy ${c ? '' : 'cant-buy'}" onclick="window.buyBonus('${item.id}',${item.price},'${item.effect}',${item.duration})" ${c ? '' : 'disabled'}>🛒 ${item.price} 🪙</button>`;
+                } else if (isActive) {
+                    const r = Math.ceil((activeBonuses[item.effect] - Date.now()) / 60000);
+                    btn = `<button class="shop-btn equipped">✅ Активен (${r} мин)</button>`;
+                } else {
+                    const c = coins >= item.price;
+                    btn = `<button class="shop-btn buy ${c ? '' : 'cant-buy'}" onclick="window.buyBonus('${item.id}',${item.price},'${item.effect}',${item.duration})" ${c ? '' : 'disabled'}>🛒 ${item.price} 🪙</button>`;
+                }
+                const inventoryLabel = isRU ? 'В наличии' : 'In inventory';
+                const inventoryStatus = isConsumable ? `<p class="shop-item-desc shop-inventory-count">${inventoryLabel}: <strong>${inventoryCount}</strong></p>` : '';
+                return `<div class="shop-item glass-card ${isActive ? 'equipped-item' : ''}"><div class="shop-item-icon">${item.icon}</div><div class="shop-item-info"><h4 class="shop-item-name">${name}</h4><p class="shop-item-desc">${desc}</p>${inventoryStatus}</div><div class="shop-item-action">${btn}</div></div>`;
             }
             let isOwned, isEquipped;
             if (tab === 'themes') { isOwned = ownedThemes.includes(item.id); isEquipped = equippedTheme === item.id; }
