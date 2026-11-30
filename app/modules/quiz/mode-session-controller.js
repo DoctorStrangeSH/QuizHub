@@ -155,7 +155,7 @@ export function createModeSessionController({ client, invoke, random = Math.rand
             }
         },
 
-        async useBonus({ effect, operationId, language = 'ru' }) {
+        async useBonus({ effect, language = 'ru' }) {
             if (state.status !== 'in_progress' || !state.question) throw new Error('NO_ACTIVE_QUESTION');
             if (typeof transport.useBonus !== 'function') throw new Error('BONUS_TRANSPORT_UNAVAILABLE');
             state.status = 'using_bonus';
@@ -164,7 +164,9 @@ export function createModeSessionController({ client, invoke, random = Math.rand
                     sessionId: state.sessionId,
                     questionId: state.question.id,
                     effect,
-                    operationId,
+                    // Stable across retries and page reloads: an uncertain network
+                    // response must never turn one tap into two inventory deductions.
+                    operationId: `bonus_use_${state.sessionId}_${state.question.id}_${effect}`,
                     language
                 });
                 if (!response || typeof response !== 'object') throw new Error('INVALID_SERVER_RESPONSE');
