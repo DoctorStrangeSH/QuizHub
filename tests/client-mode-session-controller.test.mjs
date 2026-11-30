@@ -360,5 +360,6 @@ test('controller restores the same 50/50 option set after the accepted bonus res
     assert.equal(retried.state.consumables.fifty, 0);
     assert.equal(retried.state.question.id, 'question-fifty-retry-123456');
     assert.deepEqual(new Set(retried.state.question.options), new Set(['C', 'D']));
-    assert.deepEqual(operationIds, [operationIds[0], operationIds[0]]);
+    assert.equal(operationIds.length, 2);
+    assert.equal(operationIds[0], operationIds[1]);
 });
