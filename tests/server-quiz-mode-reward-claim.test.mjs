@@ -365,3 +365,26 @@ test('Survival skip is excluded from life loss and reward-claim integrity checks
     assert.equal(receipt.bestStreak, 2);
     assert.equal(db.records.get('users/player').shopInventory.skip, 0);
 });
+
+
+test('Skip is a neutral completed round in Duel and Time Trial and remains claimable', async () => {
+    for (const mode of ['duel', 'time']) {
+        const { db, store, service } = setup();
+        const started = await service.start({
+            uid: 'player', mode, category: 'science',
+            difficulty: 'easy', count: 1, now: 1000
+        });
+        const skipped = await service.useBonus({
+            uid: 'player', sessionId: started.sessionId, questionId: started.question.id,
+            effect: 'skip', operationId: `claim-skip-${mode}-0001`, now: 2000
+        });
+        assert.equal(skipped.skipped, true);
+        assert.equal(skipped.finished, true);
+        const receipt = await claimModeSessionReward({
+            store, uid: 'player', sessionId: started.sessionId, at: 3000
+        });
+        assert.equal(receipt.answeredQuestions ?? receipt.totalQuestions, 1);
+        assert.equal(receipt.correctAnswers, 0);
+        assert.equal(db.records.get('users/player').shopInventory.skip, 0);
+    }
+});
