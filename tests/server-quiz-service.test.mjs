@@ -318,6 +318,13 @@ test('Classic Skip consumes inventory once, advances without credit and remains 
     assert.equal(skipped.points, 0);
     assert.equal(skipped.finished, false);
     assert.equal(store.users.get('user-1').shopInventory.skip, 0);
+    const resumedAfterSkip = await quiz.resume({
+        uid: 'user-1', sessionId: started.sessionId, language: 'en', now: 1600
+    });
+    assert.equal(resumedAfterSkip.status, 'in_progress');
+    assert.equal(resumedAfterSkip.answeredQuestions, 1);
+    assert.equal(resumedAfterSkip.question.id, skipped.nextQuestion.id);
+    assert.equal(resumedAfterSkip.consumables.skip, 0);
     const replay = await quiz.useBonus(request);
     assert.equal(replay.replayed, true);
     assert.equal(store.users.get('user-1').shopInventory.skip, 0);
@@ -355,6 +362,13 @@ test('Classic 50/50 filters options on the server and rejects eliminated indexes
     assert.deepEqual(filtered.question.answerIndexes, [2, 3]);
     assert.deepEqual(filtered.question.options, ['C', 'D']);
     assert.equal(store.users.get('user-1').shopInventory.fifty, 0);
+    const resumedAfterFifty = await quiz.resume({
+        uid: 'user-1', sessionId: started.sessionId, language: 'en', now: 1550
+    });
+    assert.equal(resumedAfterFifty.question.id, started.question.id);
+    assert.deepEqual(resumedAfterFifty.question.options, ['C', 'D']);
+    assert.deepEqual(resumedAfterFifty.question.answerIndexes, [2, 3]);
+    assert.equal(resumedAfterFifty.consumables.fifty, 0);
     await assert.rejects(quiz.answer({
         uid: 'user-1', sessionId: started.sessionId,
         questionId: started.question.id, answerIndex: 0, now: 1600
