@@ -156,3 +156,62 @@ test('controller carries server-owned progress through start, answer and resume'
     resumed = await controller.resume({ sessionId: 'progress-session' });
     assert.deepEqual(resumed.progress, updatedProgress);
 });
+
+
+test('controller preserves canonical indexes after server-side 50/50 filtering and decrements inventory', async () => {
+    const calls = [];
+    const controller = createModeSessionController({
+        random: sequenceRandom([0]),
+        client: {
+            start: async () => ({
+                sessionId: 's-fifty', mode: 'survival', deadlineAt: 9000, totalQuestions: 1,
+                consumables: { skip: 2, fifty: 1 },
+                question: { id: 'q1', question: 'Question?', options: ['A', 'B', 'C', 'D'] }
+            }),
+            useBonus: async payload => {
+                calls.push(payload);
+                return {
+                    effect: 'fifty', inventoryCount: 0,
+                    question: { id: 'q1', question: 'Question?', options: ['C', 'D'], answerIndexes: [2, 3] }
+                };
+            },
+            answer: async payload => ({ correct: payload.answerIndex === 2, finished: true }),
+            resume: async () => ({}), claim: async () => ({})
+        }
+    });
+    const started = await controller.start({ mode: 'survival', count: 1 });
+    const filtered = await controller.useBonus({
+        effect: 'fifty', operationId: 'fifty-operation-0001'
+    });
+    assert.equal(calls[0].questionId, 'q1');
+    assert.equal(filtered.state.consumables.fifty, 0);
+    assert.deepEqual(filtered.state.question.options, ['D', 'C']);
+    await controller.answerDisplayed(1);
+    assert.equal(controller.getState().result.correct, true);
+});
+
+test('controller applies Skip response and advances without trusting client inventory', async () => {
+    const controller = createModeSessionController({
+        client: {
+            start: async () => ({
+                sessionId: 's-skip', mode: 'survival', deadlineAt: 9000, totalQuestions: 2,
+                consumables: { skip: 1, fifty: 0 },
+                question: { id: 'q1', question: 'Question?', options: ['A', 'B'] }
+            }),
+            useBonus: async () => ({
+                effect: 'skip', skipped: true, inventoryCount: 0, finished: false,
+                progress: { answeredQuestions: 1, totalQuestions: 2, score: 0, lives: 3, currentStreak: 0, bestStreak: 0 },
+                nextQuestion: { id: 'q2', question: 'Next?', options: ['C', 'D'] }
+            }),
+            answer: async () => ({}), resume: async () => ({}), claim: async () => ({})
+        }
+    });
+    await controller.start({ mode: 'survival', count: 2 });
+    const skipped = await controller.useBonus({
+        effect: 'skip', operationId: 'skip-operation-0001'
+    });
+    assert.equal(skipped.state.answeredQuestions, 1);
+    assert.equal(skipped.state.progress.lives, 3);
+    assert.equal(skipped.state.consumables.skip, 0);
+    assert.equal(skipped.state.question.id, 'q2');
+});
