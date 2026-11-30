@@ -308,34 +308,41 @@ const fourOptionCatalog = buildQuestionCatalog({
     }
 });
 
-test('Skip consumes one item atomically and advances Survival without losing a life', async () => {
+test('Skip consumes one item atomically and preserves Survival lives and streak', async () => {
     const store = makeStore({ 'player-1': { shopInventory: { skip: 1, fifty: 0 } } });
     const service = createModeSessionService({ catalog, store, sessionDurationMs: 60_000 });
     const started = await service.start({
         uid: 'player-1', mode: 'survival', category: 'science',
-        difficulty: 'easy', count: 2, now: 1000
+        difficulty: 'easy', count: 3, now: 1000
     });
+    const first = await service.answer({
+        uid: 'player-1', sessionId: started.sessionId,
+        questionId: started.question.id, answerIndex: 1, now: 1500
+    });
+    assert.equal(first.progress.currentStreak, 1);
     const request = {
-        uid: 'player-1', sessionId: started.sessionId, questionId: started.question.id,
+        uid: 'player-1', sessionId: started.sessionId, questionId: first.nextQuestion.id,
         effect: 'skip', operationId: 'skip-operation-0001', now: 2000
     };
     const skipped = await service.useBonus(request);
     assert.equal(skipped.skipped, true);
     assert.equal(skipped.correct, false);
-    assert.equal(skipped.progress.answeredQuestions, 1);
+    assert.equal(skipped.progress.answeredQuestions, 2);
     assert.equal(skipped.progress.lives, 3);
-    assert.equal(skipped.progress.currentStreak, 0);
+    assert.equal(skipped.progress.currentStreak, 1);
+    assert.equal(skipped.progress.bestStreak, 1);
     assert.equal(store.users.get('player-1').shopInventory.skip, 0);
     const retry = await service.useBonus(request);
     assert.equal(retry.replayed, true);
-    assert.equal(retry.progress.answeredQuestions, 1);
+    assert.equal(retry.progress.answeredQuestions, 2);
     assert.equal(store.users.get('player-1').shopInventory.skip, 0);
     const next = await service.answer({
         uid: 'player-1', sessionId: started.sessionId,
         questionId: skipped.nextQuestion.id, answerIndex: 1, now: 3000
     });
     assert.equal(next.progress.lives, 3);
-    assert.equal(next.progress.answeredQuestions, 2);
+    assert.equal(next.progress.answeredQuestions, 3);
+    assert.equal(next.progress.currentStreak, 2);
 });
 
 test('50/50 keeps the correct option, maps visible answers to canonical indexes and cannot be consumed twice', async () => {
