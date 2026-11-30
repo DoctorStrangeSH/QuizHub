@@ -88,6 +88,14 @@ export function createQuizFirestoreStore(db, { syncPublicProfiles = false } = {}
                         }
                         return user;
                     },
+                    setShopInventory: async (uid, inventory) => {
+                        if (!inventory || typeof inventory !== 'object' || Array.isArray(inventory) ||
+                            Object.keys(inventory).some(key => !['skip', 'fifty'].includes(key)) ||
+                            Object.values(inventory).some(count => !Number.isSafeInteger(count) || count < 0)) {
+                            throw new Error('INVALID_SHOP_INVENTORY');
+                        }
+                        native.update(userRef(uid), { shopInventory: { ...inventory } });
+                    },
                     setUser: async (uid, value) => {
                         if (!value || !value.stats) throw new Error('INVALID_USER_STATS');
                         // Update only authoritative reward fields. Do not replace
