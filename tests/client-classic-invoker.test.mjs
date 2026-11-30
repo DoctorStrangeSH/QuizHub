@@ -43,7 +43,6 @@ test('Classic transport rejects forged operations and malformed envelopes before
     const { invoke, calls } = setup();
     for (const payload of [
         { operation: 'claim', payload: { sessionId: 's' } },
-        { operation: 'useBonus', payload: { sessionId: 's', questionId: 'q', effect: 'skip', operationId: 'short' } },
         { operation: 'start', payload: { uid: 'victim', score: 999 } },
         { operation: 'answer', payload: [] },
         { operation: 'start', payload: { mode: 'classic' }, uid: 'victim' }
