@@ -31,7 +31,7 @@ test('rejects anonymous requests and all extra envelope fields before invoking s
 
 test('end-to-end transport and authenticated boundary use only server identity and time', async () => {
     const seen = [];
-    const service = Object.fromEntries(['start', 'answer', 'resume', 'complete'].map(
+    const service = Object.fromEntries(['start', 'answer', 'resume', 'complete', 'useBonus'].map(
         operation => [operation, async input => {
             seen.push({ operation, input });
             return { ok: true };
@@ -42,7 +42,8 @@ test('end-to-end transport and authenticated boundary use only server identity a
     await call(request('answer', { sessionId: 's1', questionId: 'q1', answerIndex: 2 }));
     await call(request('resume', { sessionId: 's1' }));
     await call(request('complete', { sessionId: 's1' }));
-    assert.deepEqual(seen.map(entry => entry.operation), ['start', 'answer', 'resume', 'complete']);
+    await call(request('useBonus', { sessionId: 's1', questionId: 'q1', effect: 'skip', operationId: 'classic-skip-operation-01' }));
+    assert.deepEqual(seen.map(entry => entry.operation), ['start', 'answer', 'resume', 'complete', 'useBonus']);
     for (const { input } of seen) {
         assert.equal(input.uid, 'alice');
         assert.equal(input.now, 123456);
@@ -51,7 +52,7 @@ test('end-to-end transport and authenticated boundary use only server identity a
         await assert.rejects(call(request('complete', { sessionId: 's1', [field]: 9000 })),
             error => error.code === 'invalid-argument');
     }
-    assert.equal(seen.length, 4);
+    assert.equal(seen.length, 5);
 });
 
 test('maps known failures without exposing internal details', async () => {
@@ -63,6 +64,7 @@ test('maps known failures without exposing internal details', async () => {
         ['SESSION_NOT_FOUND', 'not-found'],
         ['NOT_SESSION_OWNER', 'permission-denied'],
         ['SESSION_EXPIRED', 'failed-precondition'],
+        ['BONUS_NOT_OWNED', 'failed-precondition'],
         ['USER_NOT_FOUND', 'not-found'],
         ['database credentials /projects/secret', 'internal']
     ]) {

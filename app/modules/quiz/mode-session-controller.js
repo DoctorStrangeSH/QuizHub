@@ -43,7 +43,8 @@ export function createModeSessionController({ client, invoke, random = Math.rand
         question: null,
         result: null,
         receipt: null,
-        progress: null
+        progress: null,
+        consumables: { skip: 0, fifty: 0 }
     };
     let canonicalIndexes = [];
 
@@ -53,7 +54,14 @@ export function createModeSessionController({ client, invoke, random = Math.rand
             return null;
         }
         const canonical = requireQuestion(question);
-        canonicalIndexes = shuffledIndexes(canonical.options.length, random);
+        const answerIndexes = canonical.answerIndexes ?? canonical.options.map((_, index) => index);
+        if (!Array.isArray(answerIndexes) || answerIndexes.length !== canonical.options.length ||
+            answerIndexes.some(index => !Number.isSafeInteger(index) || index < 0) ||
+            new Set(answerIndexes).size !== answerIndexes.length) {
+            throw new Error('INVALID_SERVER_QUESTION');
+        }
+        canonicalIndexes = shuffledIndexes(canonical.options.length, random)
+            .map(index => answerIndexes[index]);
         return {
             id: canonical.id,
             category: canonical.category,
@@ -64,9 +72,10 @@ export function createModeSessionController({ client, invoke, random = Math.rand
     }
 
     function snapshot() {
-        return { ...state, question: state.question && {
+        return { ...state, consumables: { ...state.consumables }, question: state.question && {
             ...state.question,
-            options: [...state.question.options]
+            options: [...state.question.options],
+            ...(state.question.answerIndexes ? { answerIndexes: [...state.question.answerIndexes] } : {})
         }};
     }
 
@@ -100,7 +109,8 @@ export function createModeSessionController({ client, invoke, random = Math.rand
                     question: null,
                     result: null,
                     receipt: null,
-                    progress: started.progress ?? null
+                    progress: started.progress ?? null,
+                    consumables: { skip: 0, fifty: 0, ...(started.consumables || {}) }
                 };
                 acceptQuestion(started.question);
                 return snapshot();
@@ -125,8 +135,20 @@ export function createModeSessionController({ client, invoke, random = Math.rand
                     language
                 });
                 if (!response || typeof response !== 'object') throw new Error('INVALID_SERVER_RESPONSE');
-                state.answeredQuestions = Math.min(state.totalQuestions,
-                    state.answeredQuestions + (response.replayed ? 0 : 1));
+                if (Number.isSafeInteger(response.progress?.answeredQuestions)) {
+                    // A replay can be the first response the browser receives after
+                    // the original request committed but its network response was lost.
+                    // Trust the server's canonical progress instead of the local counter.
+                    state.answeredQuestions = Math.min(
+                        state.totalQuestions,
+                        response.progress.answeredQuestions
+                    );
+                } else if (!response.replayed) {
+                    state.answeredQuestions = Math.min(
+                        state.totalQuestions,
+                        state.answeredQuestions + 1
+                    );
+                }
                 state.result = response;
                 state.progress = response.progress ?? state.progress;
                 state.questionDeadlineAt = response.questionDeadlineAt ?? null;
@@ -137,6 +159,48 @@ export function createModeSessionController({ client, invoke, random = Math.rand
                     if (!response.nextQuestion) throw new Error('INVALID_SERVER_RESPONSE');
                     acceptQuestion(response.nextQuestion);
                     state.status = 'in_progress';
+                }
+                return { response, state: snapshot() };
+            } catch (error) {
+                state.status = 'in_progress';
+                throw error;
+            }
+        },
+
+        async useBonus({ effect, language = 'ru' }) {
+            if (state.status !== 'in_progress' || !state.question) throw new Error('NO_ACTIVE_QUESTION');
+            if (typeof transport.useBonus !== 'function') throw new Error('BONUS_TRANSPORT_UNAVAILABLE');
+            state.status = 'using_bonus';
+            try {
+                const response = await transport.useBonus({
+                    sessionId: state.sessionId,
+                    questionId: state.question.id,
+                    effect,
+                    // Stable across retries and page reloads: an uncertain network
+                    // response must never turn one tap into two inventory deductions.
+                    operationId: `bonus_use_${state.sessionId}_${state.question.id}_${effect}`,
+                    language
+                });
+                if (!response || typeof response !== 'object') throw new Error('INVALID_SERVER_RESPONSE');
+                state.result = response;
+                if (response.progress) state.progress = response.progress;
+                state.consumables = { ...state.consumables, [effect]: response.inventoryCount };
+                state.questionDeadlineAt = response.questionDeadlineAt ?? state.questionDeadlineAt;
+                if (effect === 'fifty') {
+                    if (!response.question) throw new Error('INVALID_SERVER_RESPONSE');
+                    acceptQuestion(response.question);
+                    state.status = 'in_progress';
+                } else {
+                    state.answeredQuestions = Math.min(state.totalQuestions,
+                        response.progress?.answeredQuestions ?? state.answeredQuestions + 1);
+                    if (response.finished) {
+                        state.status = 'ready_to_claim';
+                        acceptQuestion(null);
+                    } else {
+                        if (!response.nextQuestion) throw new Error('INVALID_SERVER_RESPONSE');
+                        acceptQuestion(response.nextQuestion);
+                        state.status = 'in_progress';
+                    }
                 }
                 return { response, state: snapshot() };
             } catch (error) {
@@ -160,7 +224,8 @@ export function createModeSessionController({ client, invoke, random = Math.rand
                     question: null,
                     result: resumed.result ?? null,
                     receipt: resumed.receipt ?? null,
-                    progress: resumed.progress ?? null
+                    progress: resumed.progress ?? null,
+                    consumables: { skip: 0, fifty: 0, ...(resumed.consumables || {}) }
                 };
                 if (resumed.status === 'in_progress') acceptQuestion(resumed.question);
                 else canonicalIndexes = [];

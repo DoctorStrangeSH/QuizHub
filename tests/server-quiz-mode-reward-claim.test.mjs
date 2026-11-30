@@ -86,7 +86,8 @@ function setup(random = () => 0.99) {
         quizzesCompleted: 0,
         stats: { totalGames: 0, totalQuestions: 0, correctAnswers: 0, totalWins: 2, bestStreak: 1 },
         email: 'private@example.test',
-        friends: ['friend']
+        friends: ['friend'],
+        shopInventory: { skip: 1, fifty: 1 }
     });
     const store = createQuizFirestoreStore(db);
     const service = createModeSessionService({ catalog, store, random });
@@ -334,4 +335,59 @@ test('mode reward claims preserve unverified legacy levels', async () => {
     });
     assert.equal(db.records.get('users/player').level, 77);
     assert.equal(Object.hasOwn(db.records.get('achievementFacts/player'), 'baselineTrusted'), false);
+});
+
+
+test('Survival skip is excluded from life loss and reward-claim integrity checks', async () => {
+    const { db, store, service } = setup();
+    const started = await service.start({
+        uid: 'player', mode: 'survival', category: 'science',
+        difficulty: 'easy', count: 3, now: 1000
+    });
+    const first = await service.answer({
+        uid: 'player', sessionId: started.sessionId,
+        questionId: started.question.id, answerIndex: 1, now: 1400
+    });
+    const skipped = await service.useBonus({
+        uid: 'player', sessionId: started.sessionId, questionId: first.nextQuestion.id,
+        effect: 'skip', operationId: 'claim-skip-operation-01', now: 1500
+    });
+    assert.equal(skipped.progress.lives, 3);
+    assert.equal(skipped.progress.currentStreak, 1);
+    const last = await service.answer({
+        uid: 'player', sessionId: started.sessionId,
+        questionId: skipped.nextQuestion.id, answerIndex: 1, now: 2500
+    });
+    assert.equal(last.progress.currentStreak, 2);
+    const receipt = await claimModeSessionReward({
+        store, uid: 'player', sessionId: started.sessionId, at: 3000
+    });
+    assert.equal(receipt.answeredQuestions, 3);
+    assert.equal(receipt.correctAnswers, 2);
+    assert.equal(receipt.livesRemaining, 3);
+    assert.equal(receipt.bestStreak, 2);
+    assert.equal(db.records.get('users/player').shopInventory.skip, 0);
+});
+
+
+test('Skip is a neutral completed round in Duel and Time Trial and remains claimable', async () => {
+    for (const mode of ['duel', 'time']) {
+        const { db, store, service } = setup();
+        const started = await service.start({
+            uid: 'player', mode, category: 'science',
+            difficulty: 'easy', count: 1, now: 1000
+        });
+        const skipped = await service.useBonus({
+            uid: 'player', sessionId: started.sessionId, questionId: started.question.id,
+            effect: 'skip', operationId: `claim-skip-${mode}-0001`, now: 2000
+        });
+        assert.equal(skipped.skipped, true);
+        assert.equal(skipped.finished, true);
+        const receipt = await claimModeSessionReward({
+            store, uid: 'player', sessionId: started.sessionId, at: 3000
+        });
+        assert.equal(receipt.answeredQuestions ?? receipt.totalQuestions, 1);
+        assert.equal(receipt.correctAnswers, 0);
+        assert.equal(db.records.get('users/player').shopInventory.skip, 0);
+    }
 });

@@ -39,7 +39,9 @@ function validateModeState(state, session) {
                 round.aiPoints !== (round.aiCorrect ? session.questions[i].points : 0) ||
                 accepted.questionId !== session.questions[i].id ||
                 accepted.result?.correct !== round.playerCorrect ||
-                accepted.result?.aiCorrect !== round.aiCorrect) {
+                accepted.result?.aiCorrect !== round.aiCorrect ||
+                Boolean(accepted.result?.skipped) !== Boolean(round.playerSkipped) ||
+                (round.playerSkipped && round.playerCorrect)) {
                 throw new Error('INVALID_MODE_ANSWER_LOG');
             }
             playerScore += round.points;
@@ -59,14 +61,18 @@ function validateModeState(state, session) {
         let correctAnswers = 0;
         let currentStreak = 0;
         let bestStreak = 0;
+        let skippedAnswers = 0;
         for (let i = 0; i < expected; i++) {
             const answer = state.answerLog[i];
             const accepted = session.acceptedAnswers[i];
             const question = session.questions[i];
             if (!answer || answer.question !== i + 1 ||
                 typeof answer.correct !== 'boolean' ||
+                (answer.skipped !== undefined && typeof answer.skipped !== 'boolean') ||
+                (answer.skipped && answer.correct) ||
                 accepted.questionId !== question.id ||
-                accepted.result?.correct !== answer.correct) {
+                accepted.result?.correct !== answer.correct ||
+                Boolean(accepted.result?.skipped) !== Boolean(answer.skipped)) {
                 throw new Error('INVALID_MODE_ANSWER_LOG');
             }
             if (state.mode === 'survival') {
@@ -76,7 +82,10 @@ function validateModeState(state, session) {
                 }
                 score += points;
                 correctAnswers += Number(answer.correct);
-                currentStreak = answer.correct ? currentStreak + 1 : 0;
+                currentStreak = answer.skipped
+                    ? currentStreak
+                    : answer.correct ? currentStreak + 1 : 0;
+                if (answer.skipped) skippedAnswers++;
                 bestStreak = Math.max(bestStreak, currentStreak);
             } else {
                 if (!Number.isSafeInteger(answer.remainingMs) || answer.remainingMs < 0 ||
@@ -94,7 +103,7 @@ function validateModeState(state, session) {
         }
         if (state.mode === 'survival' &&
             (bestStreak !== state.bestStreak || currentStreak !== state.currentStreak ||
-             state.lives !== 3 - (expected - correctAnswers))) {
+             state.lives !== 3 - (expected - correctAnswers - skippedAnswers))) {
             throw new Error('INVALID_MODE_RESULT');
         }
     }

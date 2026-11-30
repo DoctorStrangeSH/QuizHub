@@ -47,7 +47,7 @@ test('browser renders and advances Classic, Duel, Survival and Time Trial throug
                 attachQuizListeners();
                 return {
                     uid: auth.currentUser.uid,
-                    sessionId: sessionStorage.getItem('quizhub:server-mode-session:' + modeName)
+                    sessionId: localStorage.getItem('quizhub:server-mode-session:' + modeName)
                 };
             }, mode);
             uids.push(identity.uid);
@@ -92,7 +92,45 @@ test('browser renders and advances Classic, Duel, Survival and Time Trial throug
             const advancedCount = progressText.slice(progressText.lastIndexOf('/') + 1).trim();
             assert.ok(progressText.includes('1/'), mode + ' must advance exactly one server-accepted question');
             assert.equal(advancedCount, initialCount, mode + ' question count must remain stable');
+
+            // A new tab has a fresh sessionStorage but shares persistent localStorage.
+            // Re-render the same mode and verify the server resumes the same session.
             await page.close();
+            const reopenedPage = await context.newPage();
+            reopenedPage.on('pageerror', error => errors.push(error.message));
+            await reopenedPage.goto(url);
+            const restored = await reopenedPage.evaluate(async modeName => {
+                const [{ auth }, { signInAnonymously }, { setState }, { renderQuiz, attachQuizListeners }] =
+                    await Promise.all([
+                        import('./app/firebase-config.js'),
+                        import('https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js'),
+                        import('./app/store/state.js'),
+                        import('./app/modules/quiz/quiz.js')
+                    ]);
+                if (!auth.currentUser) await signInAnonymously(auth);
+                setState('gameSettings', {
+                    mode: modeName,
+                    category: 'science',
+                    difficulty: 'easy'
+                });
+                document.body.innerHTML = await renderQuiz();
+                attachQuizListeners();
+                return {
+                    uid: auth.currentUser.uid,
+                    sessionId: localStorage.getItem('quizhub:server-mode-session:' + modeName)
+                };
+            }, mode);
+            assert.equal(restored.uid, identity.uid, mode + ' must resume for the same authenticated player');
+            assert.equal(restored.sessionId, identity.sessionId, mode + ' must retain its persistent session id');
+            await reopenedPage.locator('.server-mode-preview').waitFor({ timeout: 30000 });
+            await reopenedPage.locator('[data-server-answer]').first().waitFor({ timeout: 30000 });
+            const restoredProgress = await reopenedPage.locator('.server-mode-preview .quiz-progress').first().innerText();
+            assert.ok(restoredProgress.includes('1/'), mode + ' must restore the server-accepted question count');
+            if (mode === 'time') {
+                await reopenedPage.locator('[data-time-trial-timer]').waitFor();
+                assert.ok((await reopenedPage.locator('[data-time-trial-value]').innerText()).includes(':'));
+            }
+            await reopenedPage.close();
         }
 
         assert.deepEqual(errors, [], 'No uncaught browser exceptions');

@@ -24,6 +24,7 @@ export function createFirebaseClassicInvoker({
         const allowed = {
             start: ['mode', 'category', 'difficulty', 'count', 'language'],
             answer: ['sessionId', 'questionId', 'answerIndex', 'language'],
+            useBonus: ['sessionId', 'questionId', 'effect', 'operationId', 'language'],
             resume: ['sessionId', 'language'],
             complete: ['sessionId']
         };

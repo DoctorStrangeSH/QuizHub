@@ -136,3 +136,74 @@ test('Firestore adapter rejects unsafe session identifiers for mode sessions too
     await assert.rejects(store.runTransaction(tx => tx.getSession('../users/alice')),
         /INVALID_STORAGE_SESSION_ID/);
 });
+
+
+test('consumable use decrements Firestore inventory and advances the mode session atomically', async () => {
+    const db = fakeFirestore();
+    db.records.set('users/alice', { coins: 100, shopInventory: { skip: 1 } });
+    const service = createModeSessionService({ catalog, store: createQuizFirestoreStore(db) });
+    const started = await service.start({
+        uid: 'alice', mode: 'survival', category: 'science',
+        difficulty: 'easy', count: 2, now: 1000
+    });
+    assert.equal(started.consumables.skip, 1);
+    const skipped = await service.useBonus({
+        uid: 'alice', sessionId: started.sessionId, questionId: started.question.id,
+        effect: 'skip', operationId: 'firestore-skip-0001', now: 2000
+    });
+    assert.equal(skipped.skipped, true);
+    assert.equal(skipped.progress.lives, 3);
+    assert.equal(db.records.get('users/alice').shopInventory.skip, 0);
+    const persisted = db.records.get(`quizSessions/${started.sessionId}`);
+    assert.equal(persisted.acceptedAnswers.length, 1);
+    assert.equal(persisted.acceptedAnswers[0].result.skipped, true);
+    assert.equal(persisted.modeState.lives, 3);
+});
+
+
+test('50/50 option filter survives Firestore resume and rejects hidden choices', async () => {
+    const db = fakeFirestore();
+    db.records.set('users/alice', { coins: 100, shopInventory: { fifty: 1 } });
+    const fourOptions = buildQuestionCatalog({
+        science: {
+            easy: Array.from({ length: 4 }, (_, index) => ({
+                questionRU: `Четыре варианта ${index}?`,
+                questionEN: `Four options ${index}?`,
+                optionsRU: ['А', 'Б', 'В', 'Г'], optionsEN: ['A', 'B', 'C', 'D'],
+                correctIndex: 2, points: 10
+            })),
+            medium: [], hard: []
+        }
+    });
+    const first = createModeSessionService({
+        catalog: fourOptions, store: createQuizFirestoreStore(db), random: () => 0.99
+    });
+    const started = await first.start({
+        uid: 'alice', mode: 'survival', category: 'science',
+        difficulty: 'easy', count: 1, now: 1000
+    });
+    assert.equal(started.consumables.fifty, 1);
+    const filtered = await first.useBonus({
+        uid: 'alice', sessionId: started.sessionId, questionId: started.question.id,
+        effect: 'fifty', operationId: 'firestore-fifty-0001', now: 2000
+    });
+    assert.deepEqual(filtered.question.answerIndexes, [2, 3]);
+    assert.equal(db.records.get('users/alice').shopInventory.fifty, 0);
+
+    const resumedService = createModeSessionService({
+        catalog: fourOptions, store: createQuizFirestoreStore(db)
+    });
+    const resumed = await resumedService.resume({
+        uid: 'alice', sessionId: started.sessionId, now: 2500
+    });
+    assert.deepEqual(resumed.question.answerIndexes, [2, 3]);
+    await assert.rejects(resumedService.answer({
+        uid: 'alice', sessionId: started.sessionId,
+        questionId: started.question.id, answerIndex: 0, now: 3000
+    }), /INVALID_ANSWER/);
+    const answered = await resumedService.answer({
+        uid: 'alice', sessionId: started.sessionId,
+        questionId: started.question.id, answerIndex: 2, now: 3000
+    });
+    assert.equal(answered.correct, true);
+});

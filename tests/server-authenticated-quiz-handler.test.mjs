@@ -4,7 +4,7 @@ import { createAuthenticatedQuizHandler } from '../server/authenticated-quiz-han
 
 function setup() {
     const calls = [];
-    const service = Object.fromEntries(['start', 'answer', 'resume', 'complete'].map(
+    const service = Object.fromEntries(['start', 'answer', 'resume', 'complete', 'useBonus'].map(
         operation => [operation, async input => {
             calls.push({ operation, input });
             return { ok: true };
@@ -21,7 +21,8 @@ test('verified identity and server timestamp are added to every operation', asyn
     await handler('answer', { sessionId: 'abc', questionId: 'q', answerIndex: 0 }, auth);
     await handler('resume', { sessionId: 'abc' }, auth);
     await handler('complete', { sessionId: 'abc' }, auth);
-    assert.deepEqual(calls.map(call => call.operation), ['start', 'answer', 'resume', 'complete']);
+    await handler('useBonus', { sessionId: 'abc', questionId: 'q', effect: 'skip', operationId: 'classic-skip-operation-01' }, auth);
+    assert.deepEqual(calls.map(call => call.operation), ['start', 'answer', 'resume', 'complete', 'useBonus']);
     for (const call of calls) {
         assert.equal(call.input.uid, 'verified-user');
         assert.equal(call.input.now, 123456);

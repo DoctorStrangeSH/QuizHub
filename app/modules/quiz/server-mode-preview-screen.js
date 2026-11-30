@@ -28,7 +28,7 @@ function labels(language) {
             points: 'points', error: 'Could not complete the request',
             complete: 'Run completed', saving: 'Saving verified result…',
             lives: 'Lives', streak: 'Streak', score: 'Score', lifeLost: 'Life lost', lastLife: 'Final life — stay focused!',
-            answered: 'Questions answered', bestStreak: 'Best streak', playerScore: 'You', aiScore: 'Opponent', rounds: 'Rounds', round: 'Round', youWon: 'Victory!', youLost: 'Defeat', draw: 'Draw', player: 'You', opponent: 'Opponent', timeLeft: 'Time left', timeExpired: 'Time is up — submit to let the server verify the deadline',
+            answered: 'Questions answered', bestStreak: 'Best streak', playerScore: 'You', aiScore: 'Opponent', rounds: 'Rounds', round: 'Round', youWon: 'Victory!', youLost: 'Defeat', draw: 'Draw', player: 'You', opponent: 'Opponent', timeLeft: 'Time left', timeExpired: 'Time is up — submit to let the server verify the deadline', skip: 'Skip question', fifty: '50/50', inStock: 'In stock', skipped: 'Question skipped',
         }
         : {
             title: 'Предпросмотр серверного режима', loading: 'Загружаем вопрос…',
@@ -37,7 +37,7 @@ function labels(language) {
             points: 'очков', error: 'Не удалось выполнить запрос',
             complete: 'Забег завершён', saving: 'Сохраняем подтверждённый результат…',
             lives: 'Жизни', streak: 'Серия', score: 'Счёт', lifeLost: 'Потеряна жизнь', lastLife: 'Последняя жизнь — соберись!',
-            answered: 'Отвечено вопросов', bestStreak: 'Лучшая серия', playerScore: 'Вы', aiScore: 'Соперник', rounds: 'Раунды', round: 'Раунд', youWon: 'Победа!', youLost: 'Поражение', draw: 'Ничья', player: 'Вы', opponent: 'Соперник', timeLeft: 'Осталось времени', timeExpired: 'Время вышло — отправьте ответ для проверки сервером',
+            answered: 'Отвечено вопросов', bestStreak: 'Лучшая серия', playerScore: 'Вы', aiScore: 'Соперник', rounds: 'Раунды', round: 'Раунд', youWon: 'Победа!', youLost: 'Поражение', draw: 'Ничья', player: 'Вы', opponent: 'Соперник', timeLeft: 'Осталось времени', timeExpired: 'Время вышло — отправьте ответ для проверки сервером', skip: 'Пропустить вопрос', fifty: '50/50', inStock: 'В наличии', skipped: 'Вопрос пропущен',
         };
 }
 
@@ -58,6 +58,23 @@ function questionMarkup(state, language) {
         </div>
         <div class="quiz-answers">${options}</div>
     `;
+}
+
+function bonusMarkup(state, language) {
+    const l = labels(language);
+    const counts = state.consumables || {};
+    const skipCount = Number.isSafeInteger(counts.skip) && counts.skip > 0 ? counts.skip : 0;
+    const fiftyCount = Number.isSafeInteger(counts.fifty) && counts.fifty > 0 ? counts.fifty : 0;
+    const canUseFifty = (state.question?.options?.length ?? 0) > 2;
+    return `
+        <div class="quiz-bonus-actions glass-card d-flex flex-wrap justify-content-center gap-2" aria-label="Consumable bonuses">
+            <button type="button" class="btn-premium" data-server-bonus="skip" ${busy || skipCount < 1 ? 'disabled' : ''}>
+                ⏭ ${l.skip} · ${skipCount}
+            </button>
+            <button type="button" class="btn-premium" data-server-bonus="fifty" ${busy || fiftyCount < 1 || !canUseFifty ? 'disabled' : ''}>
+                ½ ${l.fifty} · ${fiftyCount}
+            </button>
+        </div>`;
 }
 
 function progressMarkup(language) {
@@ -152,7 +169,7 @@ function shell(body, language) {
 
 function renderActive(language) {
     const state = controller.getState();
-    return shell(questionMarkup(state, language), language);
+    return shell(questionMarkup(state, language) + bonusMarkup(state, language), language);
 }
 
 function renderReadyToClaim(state, language) {
@@ -206,7 +223,7 @@ export async function renderServerModePreview(settings) {
     });
     controller = createModeSessionController({ client });
     try {
-        sessionStorageAdapter = createModeSessionStorage(window.sessionStorage);
+        sessionStorageAdapter = createModeSessionStorage(window.localStorage, window.sessionStorage);
         const previousSessionId = sessionStorageAdapter.read(mode);
         let state = null;
         if (previousSessionId) {
@@ -250,6 +267,53 @@ export function attachServerModePreviewListeners(onExit = () => window.navigateT
             stopTimer();
             controller = null;
             onExit();
+            return;
+        }
+        const bonus = event.target.closest('[data-server-bonus]');
+        if (bonus && !busy) {
+            const effect = bonus.dataset.serverBonus;
+            stopTimer();
+            busy = true;
+            root.querySelectorAll('[data-server-bonus], [data-server-answer]').forEach(button => { button.disabled = true; });
+            try {
+                const result = await controller.useBonus({
+                    effect,
+                    language: settingsSnapshot.language
+                });
+                lastResponse = result.response;
+                const state = result.state;
+                busy = false;
+                if (effect === 'fifty') {
+                    root.outerHTML = renderActive(settingsSnapshot.language);
+                    attachServerModePreviewListeners(onExit);
+                } else if (state.status === 'ready_to_claim') {
+                    root.outerHTML = renderSessionState(state, settingsSnapshot.language);
+                    attachServerModePreviewListeners(onExit);
+                } else {
+                    const l = labels(settingsSnapshot.language);
+                    root.innerHTML = `
+                        <div class="quiz-progress glass-card"><strong>${l.title}</strong>
+                            <span class="float-end">${l.answered}: ${state.answeredQuestions}/${state.totalQuestions}</span>
+                        </div>
+                        ${progressMarkup(settingsSnapshot.language)}
+                        <div class="quiz-result glass-card text-center">
+                            <div class="result-icon">⏭</div>
+                            <h2>${l.skipped}</h2>
+                            <button type="button" class="btn-premium" data-server-next>${l.next}</button>
+                        </div>
+                        <div class="text-center mt-3"><button type="button" class="btn-premium" data-server-menu>${l.menu}</button></div>`;
+                }
+            } catch (error) {
+                const l = labels(settingsSnapshot.language);
+                root.insertAdjacentHTML('afterbegin', `<p class="answer-feedback" role="alert">${text(l.error)}: ${text(error.message)}</p>`);
+                root.querySelectorAll('[data-server-bonus], [data-server-answer]').forEach(button => { button.disabled = false; });
+                if (settingsSnapshot?.mode === 'time') {
+                    updateTimer(root, settingsSnapshot.language);
+                    timerInterval = setInterval(() => updateTimer(root, settingsSnapshot.language), 200);
+                }
+            } finally {
+                busy = false;
+            }
             return;
         }
         const answer = event.target.closest('[data-server-answer]');

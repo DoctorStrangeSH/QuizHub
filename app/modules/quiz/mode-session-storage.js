@@ -5,24 +5,43 @@ function keyFor(mode) {
     return STORAGE_PREFIX + mode;
 }
 
-export function createModeSessionStorage(storage) {
+/**
+ * Persists only the opaque server session id. The server remains the source
+ * of truth for progress, deadlines, answers, rewards and consumable inventory.
+ * A secondary store can be supplied to migrate ids from the previous
+ * sessionStorage implementation without abandoning an in-flight game.
+ */
+export function createModeSessionStorage(storage, legacyStorage = null) {
     if (!storage || typeof storage.getItem !== 'function' ||
-        typeof storage.setItem !== 'function' || typeof storage.removeItem !== 'function') {
+        typeof storage.setItem !== 'function' || typeof storage.removeItem !== 'function' ||
+        (legacyStorage && ['getItem', 'setItem', 'removeItem'].some(name =>
+            typeof legacyStorage[name] !== 'function'))) {
         throw new Error('INVALID_SESSION_STORAGE');
     }
     return Object.freeze({
         read(mode) {
-            const value = storage.getItem(keyFor(mode));
-            return typeof value === 'string' && value.trim() ? value : null;
+            const key = keyFor(mode);
+            const value = storage.getItem(key);
+            if (typeof value === 'string' && value.trim()) return value;
+            if (!legacyStorage) return null;
+            const legacyValue = legacyStorage.getItem(key);
+            if (typeof legacyValue !== 'string' || !legacyValue.trim()) return null;
+            storage.setItem(key, legacyValue);
+            legacyStorage.removeItem(key);
+            return legacyValue;
         },
         write(mode, sessionId) {
             if (typeof sessionId !== 'string' || !sessionId.trim()) {
                 throw new Error('INVALID_SESSION_ID');
             }
-            storage.setItem(keyFor(mode), sessionId);
+            const key = keyFor(mode);
+            storage.setItem(key, sessionId);
+            legacyStorage?.removeItem(key);
         },
         clear(mode) {
-            storage.removeItem(keyFor(mode));
+            const key = keyFor(mode);
+            storage.removeItem(key);
+            legacyStorage?.removeItem(key);
         }
     });
 }

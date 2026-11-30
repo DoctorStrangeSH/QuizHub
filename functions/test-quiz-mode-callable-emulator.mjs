@@ -59,7 +59,8 @@ test('Auth + Functions + Firestore: Duel, Survival and Time Trial use trusted se
                 bestStreak: 0
             },
             preferences: { theme: 'night' },
-            friends: ['legacy-friend']
+            friends: ['legacy-friend'],
+            shopInventory: { skip: 1, fifty: 1 }
         });
         await db.collection('users').doc(bob.uid).set({
             experience: 0, weeklyExperience: 0, coins: 0, wins: 0,
@@ -104,11 +105,94 @@ test('Auth + Functions + Firestore: Duel, Survival and Time Trial use trusted se
 
             let question = started.question;
             let lastAnswer;
-            for (let index = 0; index < scenario.count; index++) {
+            let firstAnswerIndex = 0;
+            let canonicalAnswerIndex = 0;
+            if (scenario.mode === 'duel') {
+                const operationId = randomUUID();
+                const filtered = await invoke(alice, 'useBonus', {
+                    sessionId: started.sessionId,
+                    questionId: question.id,
+                    effect: 'fifty',
+                    operationId,
+                    language: 'en'
+                });
+                assert.equal(filtered.status, 200, JSON.stringify(filtered.body));
+                const bonus = filtered.body.result;
+                assert.equal(bonus.effect, 'fifty');
+                assert.equal(bonus.question.options.length, 2);
+                assert.equal(bonus.question.answerIndexes.length, 2);
+                assert.equal(bonus.inventoryCount, 0);
+                assert.equal('correctIndex' in bonus.question, false);
+                const eliminated = [0, 1, 2, 3].find(index => !bonus.question.answerIndexes.includes(index));
+                assert.notEqual(eliminated, undefined);
+                const rejected = await invoke(alice, 'answer', {
+                    sessionId: started.sessionId,
+                    questionId: question.id,
+                    answerIndex: eliminated,
+                    language: 'en'
+                });
+                assert.equal(rejected.body.error?.status, 'INVALID_ARGUMENT');
+                const replay = await invoke(alice, 'useBonus', {
+                    sessionId: started.sessionId,
+                    questionId: question.id,
+                    effect: 'fifty',
+                    operationId,
+                    language: 'en'
+                });
+                assert.equal(replay.status, 200, JSON.stringify(replay.body));
+                assert.equal(replay.body.result.replayed, true);
+                const resumedAfterFifty = await invoke(alice, 'resume', {
+                    sessionId: started.sessionId, language: 'en'
+                });
+                assert.equal(resumedAfterFifty.status, 200, JSON.stringify(resumedAfterFifty.body));
+                assert.equal(resumedAfterFifty.body.result.status, 'in_progress');
+                assert.equal(resumedAfterFifty.body.result.question.id, question.id);
+                assert.equal(resumedAfterFifty.body.result.question.options.length, 2);
+                assert.deepEqual(resumedAfterFifty.body.result.question.answerIndexes, bonus.question.answerIndexes);
+                assert.equal(resumedAfterFifty.body.result.consumables.fifty, 0);
+                question = bonus.question;
+                canonicalAnswerIndex = bonus.question.answerIndexes[0];
+            }
+            if (scenario.mode === 'survival') {
+                const operationId = randomUUID();
+                const skipped = await invoke(alice, 'useBonus', {
+                    sessionId: started.sessionId,
+                    questionId: question.id,
+                    effect: 'skip',
+                    operationId,
+                    language: 'en'
+                });
+                assert.equal(skipped.status, 200, JSON.stringify(skipped.body));
+                assert.equal(skipped.body.result.skipped, true);
+                assert.equal(skipped.body.result.progress.lives, 3);
+                assert.equal(skipped.body.result.inventoryCount, 0);
+                const replay = await invoke(alice, 'useBonus', {
+                    sessionId: started.sessionId,
+                    questionId: question.id,
+                    effect: 'skip',
+                    operationId,
+                    language: 'en'
+                });
+                assert.equal(replay.status, 200, JSON.stringify(replay.body));
+                assert.equal(replay.body.result.replayed, true);
+                assert.equal(replay.body.result.progress.answeredQuestions, 1);
+                const resumedAfterSkip = await invoke(alice, 'resume', {
+                    sessionId: started.sessionId, language: 'en'
+                });
+                assert.equal(resumedAfterSkip.status, 200, JSON.stringify(resumedAfterSkip.body));
+                assert.equal(resumedAfterSkip.body.result.status, 'in_progress');
+                assert.equal(resumedAfterSkip.body.result.question.id, skipped.body.result.nextQuestion.id);
+                assert.equal(resumedAfterSkip.body.result.progress.answeredQuestions, 1);
+                assert.equal(resumedAfterSkip.body.result.progress.lives, 3);
+                assert.equal(resumedAfterSkip.body.result.consumables.skip, 0);
+                question = skipped.body.result.nextQuestion;
+                firstAnswerIndex = 1;
+            }
+            for (let index = firstAnswerIndex; index < scenario.count; index++) {
                 const answerPayload = {
                     sessionId: started.sessionId,
                     questionId: question.id,
-                    answerIndex: 0,
+                    answerIndex: index === firstAnswerIndex ? canonicalAnswerIndex : 0,
                     language: 'en'
                 };
                 const answer = await invoke(alice, 'answer', answerPayload);
@@ -165,6 +249,8 @@ test('Auth + Functions + Firestore: Duel, Survival and Time Trial use trusted se
         assert.equal(aliceProfile.experience, expectedXp);
         assert.equal(aliceProfile.weeklyExperience, expectedXp);
         assert.equal(aliceProfile.quizzesCompleted, 3);
+        assert.equal(aliceProfile.shopInventory.skip, 0);
+        assert.equal(aliceProfile.shopInventory.fifty, 0);
         assert.equal(aliceProfile.stats.totalGames, 3);
         assert.equal(aliceProfile.stats.totalQuestions, 6);
         assert.equal(aliceProfile.stats.correctAnswers,

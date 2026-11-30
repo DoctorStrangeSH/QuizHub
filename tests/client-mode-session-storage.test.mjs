@@ -34,3 +34,24 @@ test('mode session storage rejects unsupported modes and invalid ids', () => {
     assert.throws(() => storage.read('daily'), /UNSUPPORTED_QUIZ_MODE/);
     assert.throws(() => storage.write('survival', '  '), /INVALID_SESSION_ID/);
 });
+
+test('mode session storage migrates legacy sessionStorage ids into persistent storage', () => {
+    const persistent = memoryStorage();
+    const legacy = memoryStorage();
+    legacy.setItem('quizhub:server-mode-session:time', 'time-session-from-old-tab');
+    const storage = createModeSessionStorage(persistent, legacy);
+    assert.equal(storage.read('time'), 'time-session-from-old-tab');
+    assert.equal(persistent.getItem('quizhub:server-mode-session:time'), 'time-session-from-old-tab');
+    assert.equal(legacy.getItem('quizhub:server-mode-session:time'), null);
+});
+
+test('mode session storage clears both persistent and legacy session ids', () => {
+    const persistent = memoryStorage();
+    const legacy = memoryStorage();
+    persistent.setItem('quizhub:server-mode-session:classic', 'persistent-session');
+    legacy.setItem('quizhub:server-mode-session:classic', 'legacy-session');
+    const storage = createModeSessionStorage(persistent, legacy);
+    storage.clear('classic');
+    assert.equal(persistent.getItem('quizhub:server-mode-session:classic'), null);
+    assert.equal(legacy.getItem('quizhub:server-mode-session:classic'), null);
+});

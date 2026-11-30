@@ -34,14 +34,19 @@ export function createServerModeClient({ invoke, claimOperation = 'claim', suppo
         } catch (error) {
             if (error instanceof Error && error.message === 'INVALID_SERVER_RESPONSE') throw error;
             const code = error?.code || error?.message || 'unknown';
-            const mapped = {
+            const safeServerErrors = new Set([
+                'BONUS_NOT_OWNED', 'BONUS_ALREADY_USED', 'BONUS_NOT_APPLICABLE',
+                'BONUS_OPERATION_CONFLICT', 'QUESTION_ALREADY_ANSWERED', 'QUESTION_EXPIRED',
+                'SESSION_EXPIRED', 'SESSION_CLOSED', 'OUT_OF_ORDER', 'MODE_FINISHED'
+            ]);
+            const mapped = safeServerErrors.has(error?.message) ? error.message : ({
                 'unauthenticated': 'AUTH_REQUIRED',
                 'permission-denied': 'NOT_SESSION_OWNER',
                 'not-found': 'SESSION_NOT_FOUND',
                 'failed-precondition': 'SESSION_NOT_READY',
                 'unavailable': 'NETWORK_UNAVAILABLE',
                 'deadline-exceeded': 'NETWORK_TIMEOUT'
-            }[code] || 'MODE_REQUEST_FAILED';
+            }[code] || 'MODE_REQUEST_FAILED');
             const safe = new Error(mapped);
             safe.cause = error;
             throw safe;
@@ -65,6 +70,15 @@ export function createServerModeClient({ invoke, claimOperation = 'claim', suppo
             }
             if (!LANGUAGES.has(language)) throw new Error('INVALID_LANGUAGE');
             return request('answer', { sessionId, questionId, answerIndex, language });
+        },
+
+        async useBonus({ sessionId, questionId, effect, operationId, language = 'ru' }) {
+            requireString(sessionId, 'INVALID_SESSION_ID');
+            requireString(questionId, 'INVALID_QUESTION_ID');
+            requireString(operationId, 'INVALID_BONUS_OPERATION_ID');
+            if (!['skip', 'fifty'].includes(effect)) throw new Error('INVALID_BONUS');
+            if (!LANGUAGES.has(language)) throw new Error('INVALID_LANGUAGE');
+            return request('useBonus', { sessionId, questionId, effect, operationId, language });
         },
 
         async resume({ sessionId, language = 'ru' }) {

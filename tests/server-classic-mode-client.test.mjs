@@ -15,9 +15,13 @@ test('Classic server client uses authenticated session operations and maps claim
     await client.start({ mode: 'classic', count: 10, language: 'en' });
     await client.answer({ sessionId: 'session-1', questionId: 'q1', answerIndex: 0, language: 'en' });
     await client.resume({ sessionId: 'session-1', language: 'en' });
+    await client.useBonus({
+        sessionId: 'session-1', questionId: 'q1', effect: 'skip',
+        operationId: 'classic-skip-operation-01', language: 'en'
+    });
     const receipt = await client.claim({ sessionId: 'session-1' });
     assert.equal(receipt.coins, 5);
-    assert.deepEqual(calls.map(call => call.operation), ['start', 'answer', 'resume', 'complete']);
+    assert.deepEqual(calls.map(call => call.operation), ['start', 'answer', 'resume', 'useBonus', 'complete']);
     assert.equal(calls.some(call => 'uid' in call.payload || 'score' in call.payload), false);
 });
 

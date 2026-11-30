@@ -20,6 +20,10 @@ function setup({ hostname = 'localhost', search = '?firebaseEmulator=1&serverMod
 test('Classic transport connects only to isolated local demo project', async () => {
     const { invoke, calls } = setup();
     await invoke({ operation: 'start', payload: { mode: 'classic' } });
+    await invoke({ operation: 'useBonus', payload: {
+        sessionId: 'session-1', questionId: 'question-1', effect: 'skip',
+        operationId: 'classic-skip-operation-01', language: 'ru'
+    } });
     assert.deepEqual(calls[0], ['getFunctions', { options: { projectId: 'demo-quizhub' } }, 'europe-west1']);
     assert.deepEqual(calls[1], ['connect', { id: 'functions' }, '127.0.0.1', 5001]);
     assert.deepEqual(calls[2], ['httpsCallable', { id: 'functions' }, 'quizSessionPreview']);

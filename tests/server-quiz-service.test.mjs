@@ -39,6 +39,12 @@ function makeStore() {
                     createAchievementReceipts: async (id, ids) => { for (const achievementId of ids) staged.set(`r:${id}:${achievementId}`, true); },
                     setSession: async (id, value) => { staged.set(`s:${id}`, structuredClone(value)); },
                     setUser: async (id, value) => { staged.set(`u:${id}`, structuredClone(value)); },
+                    setShopInventory: async (id, shopInventory) => {
+                        const user = structuredClone(staged.get(`u:${id}`) ?? users.get(id));
+                        if (!user) throw new Error('USER_NOT_FOUND');
+                        user.shopInventory = structuredClone(shopInventory);
+                        staged.set(`u:${id}`, user);
+                    },
                     createLedgerEntry: async entry => {
                         const key = `l:${entry.uid}:${entry.entryId}`;
                         if (ledgerEntries.has(key) || staged.has(key)) throw new Error('LEDGER_ENTRY_EXISTS');
@@ -290,4 +296,154 @@ test('unverified game modes cannot create reward-bearing server sessions', async
     }
     assert.equal(store.sessions.size, 0);
     assert.equal(store.users.get('user-1').coins, 0);
+});
+
+
+test('Classic Skip consumes inventory once, advances without credit and remains claimable', async () => {
+    const store = makeStore();
+    store.users.get('user-1').shopInventory = { skip: 1, fifty: 0 };
+    const quiz = createQuizService({ catalog, store });
+    const started = await quiz.start({
+        uid: 'user-1', mode: 'classic', category: 'science',
+        difficulty: 'easy', count: 2, now: 1000
+    });
+    assert.equal(started.consumables.skip, 1);
+    const request = {
+        uid: 'user-1', sessionId: started.sessionId, questionId: started.question.id,
+        effect: 'skip', operationId: 'classic-skip-operation-01', now: 1500
+    };
+    const skipped = await quiz.useBonus(request);
+    assert.equal(skipped.skipped, true);
+    assert.equal(skipped.correct, false);
+    assert.equal(skipped.points, 0);
+    assert.equal(skipped.finished, false);
+    assert.equal(store.users.get('user-1').shopInventory.skip, 0);
+    const resumedAfterSkip = await quiz.resume({
+        uid: 'user-1', sessionId: started.sessionId, language: 'en', now: 1600
+    });
+    assert.equal(resumedAfterSkip.status, 'in_progress');
+    assert.equal(resumedAfterSkip.answeredQuestions, 1);
+    assert.equal(resumedAfterSkip.question.id, skipped.nextQuestion.id);
+    assert.equal(resumedAfterSkip.consumables.skip, 0);
+    const replay = await quiz.useBonus(request);
+    assert.equal(replay.replayed, true);
+    assert.equal(store.users.get('user-1').shopInventory.skip, 0);
+    const answer = await quiz.answer({
+        uid: 'user-1', sessionId: started.sessionId,
+        questionId: skipped.nextQuestion.id,
+        answerIndex: catalog.get(skipped.nextQuestion.id).correctIndex, now: 2000
+    });
+    assert.equal(answer.finished, true);
+    const receipt = await quiz.complete({ uid: 'user-1', sessionId: started.sessionId, now: 2500 });
+    assert.equal(receipt.answeredQuestions, 2);
+    assert.equal(receipt.correctAnswers, 1);
+    assert.equal(store.users.get('user-1').quizzesCompleted, 1);
+});
+
+test('Classic 50/50 filters options on the server and rejects eliminated indexes', async () => {
+    const fourOptionCatalog = buildQuestionCatalog({
+        science: { easy: [{
+            questionRU: 'Четыре варианта?', questionEN: 'Four options?',
+            optionsRU: ['А', 'Б', 'В', 'Г'], optionsEN: ['A', 'B', 'C', 'D'],
+            correctIndex: 2, points: 10
+        }] }
+    });
+    const store = makeStore();
+    store.users.get('user-1').shopInventory = { fifty: 1 };
+    const quiz = createQuizService({ catalog: fourOptionCatalog, store, random: () => 0.99 });
+    const started = await quiz.start({
+        uid: 'user-1', mode: 'classic', category: 'science',
+        difficulty: 'easy', count: 1, language: 'en', now: 1000
+    });
+    const filtered = await quiz.useBonus({
+        uid: 'user-1', sessionId: started.sessionId, questionId: started.question.id,
+        effect: 'fifty', operationId: 'classic-fifty-operation-01', now: 1500
+    });
+    assert.deepEqual(filtered.question.answerIndexes, [2, 3]);
+    assert.deepEqual(filtered.question.options, ['C', 'D']);
+    assert.equal(store.users.get('user-1').shopInventory.fifty, 0);
+    const resumedAfterFifty = await quiz.resume({
+        uid: 'user-1', sessionId: started.sessionId, language: 'en', now: 1550
+    });
+    assert.equal(resumedAfterFifty.question.id, started.question.id);
+    assert.deepEqual(resumedAfterFifty.question.options, ['C', 'D']);
+    assert.deepEqual(resumedAfterFifty.question.answerIndexes, [2, 3]);
+    assert.equal(resumedAfterFifty.consumables.fifty, 0);
+    await assert.rejects(quiz.answer({
+        uid: 'user-1', sessionId: started.sessionId,
+        questionId: started.question.id, answerIndex: 0, now: 1600
+    }), /INVALID_ANSWER/);
+    const answered = await quiz.answer({
+        uid: 'user-1', sessionId: started.sessionId,
+        questionId: started.question.id, answerIndex: 2, now: 1700
+    });
+    assert.equal(answered.correct, true);
+    assert.equal(answered.finished, true);
+});
+
+test('Classic bonus rejects empty inventory and conflicting operation replay', async () => {
+    const store = makeStore();
+    store.users.get('user-1').shopInventory = { skip: 1 };
+    const quiz = createQuizService({ catalog, store });
+    const started = await quiz.start({
+        uid: 'user-1', mode: 'classic', category: 'science',
+        difficulty: 'easy', count: 2, now: 1000
+    });
+    const request = {
+        uid: 'user-1', sessionId: started.sessionId, questionId: started.question.id,
+        effect: 'skip', operationId: 'classic-skip-operation-02', now: 1500
+    };
+    const skipped = await quiz.useBonus(request);
+    await assert.rejects(quiz.useBonus({
+        ...request, effect: 'fifty'
+    }), /BONUS_OPERATION_CONFLICT/);
+    await assert.rejects(quiz.useBonus({
+        ...request,
+        questionId: skipped.nextQuestion.id,
+        operationId: 'classic-skip-operation-03'
+    }), /BONUS_NOT_OWNED/);
+    assert.equal(store.users.get('user-1').shopInventory.skip, 0);
+});
+
+
+test('simultaneous identical Classic bonus requests deduct inventory exactly once', async () => {
+    const store = makeStore();
+    store.users.get('user-1').shopInventory = { skip: 1 };
+    const quiz = createQuizService({ catalog, store });
+    const started = await quiz.start({
+        uid: 'user-1', mode: 'classic', category: 'science',
+        difficulty: 'easy', count: 2, now: 1000
+    });
+    const request = {
+        uid: 'user-1', sessionId: started.sessionId, questionId: started.question.id,
+        effect: 'skip', operationId: 'classic-parallel-skip-01', now: 1500
+    };
+    const [first, retry] = await Promise.all([
+        quiz.useBonus(request), quiz.useBonus(request)
+    ]);
+    assert.deepEqual([first.replayed, retry.replayed].sort(), [false, true]);
+    assert.equal(first.inventoryCount, 0);
+    assert.equal(retry.inventoryCount, 0);
+    assert.equal(store.users.get('user-1').shopInventory.skip, 0);
+    assert.equal(store.sessions.get(started.sessionId).answers.length, 1);
+});
+
+
+test('Classic bonus rejects malformed operation identifiers before touching inventory', async () => {
+    const store = makeStore();
+    store.users.get('user-1').shopInventory = { skip: 1 };
+    const quiz = createQuizService({ catalog, store });
+    const started = await quiz.start({
+        uid: 'user-1', mode: 'classic', category: 'science',
+        difficulty: 'easy', count: 1, now: 1000
+    });
+    for (const operationId of ['', 'short', 'bad operation id', 'x'.repeat(129)]) {
+        await assert.rejects(quiz.useBonus({
+            uid: 'user-1', sessionId: started.sessionId,
+            questionId: started.question.id, effect: 'skip',
+            operationId, now: 1500
+        }), /INVALID_BONUS_OPERATION_ID/);
+    }
+    assert.equal(store.users.get('user-1').shopInventory.skip, 1);
+    assert.equal(store.sessions.get(started.sessionId).answers.length, 0);
 });
