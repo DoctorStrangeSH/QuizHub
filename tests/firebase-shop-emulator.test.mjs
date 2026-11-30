@@ -51,7 +51,9 @@ async function readProfile(uid) {
         coins: Number(body.fields?.coins?.integerValue ?? 0),
         ownedFrames: (body.fields?.ownedFrames?.arrayValue?.values ?? []).map(x => x.stringValue),
         equippedFrame: body.fields?.equippedFrame?.stringValue,
-        email: body.fields?.email?.stringValue
+        email: body.fields?.email?.stringValue,
+        shopInventory: Object.fromEntries(Object.entries(body.fields?.shopInventory?.mapValue?.fields ?? {})
+            .map(([key, value]) => [key, Number(value.integerValue ?? 0)]))
     };
 }
 
@@ -108,4 +110,45 @@ test('Auth + Functions + Firestore: shop purchase and equip are server-authorita
     });
     assert.equal(reused.body.error?.status, 'FAILED_PRECONDITION');
     assert.equal((await readProfile(alice.uid)).coins, 100);
+});
+
+
+test('Auth + Functions + Firestore: skip and 50/50 purchases increase consumable inventory once per request', async () => {
+    for (const host of ['FIRESTORE_EMULATOR_HOST', 'FIREBASE_AUTH_EMULATOR_HOST']) {
+        assert.ok(process.env[host], `${host} is required; never connect this test to production`);
+    }
+    assert.equal(process.env.GCLOUD_PROJECT || process.env.GOOGLE_CLOUD_PROJECT, project);
+
+    const player = await signInGuest();
+    await seedProfile(player.uid, { coins: 1000 });
+
+    const firstSkip = await invoke(player, 'purchase', {
+        itemId: 'bonus_skip', operationId: 'shop_skip_0001'
+    });
+    assert.equal(firstSkip.status, 200, JSON.stringify(firstSkip.body));
+    assert.equal(firstSkip.body.result?.kind, 'consumable');
+    assert.equal(firstSkip.body.result?.inventoryCount, 1);
+    assert.equal(firstSkip.body.result?.balance, 900);
+
+    const retrySkip = await invoke(player, 'purchase', {
+        itemId: 'bonus_skip', operationId: 'shop_skip_0001'
+    });
+    assert.equal(retrySkip.status, 200, JSON.stringify(retrySkip.body));
+    assert.equal(retrySkip.body.result?.alreadyPurchased, true);
+    assert.equal(retrySkip.body.result?.inventoryCount, 1);
+
+    const secondSkip = await invoke(player, 'purchase', {
+        itemId: 'bonus_skip', operationId: 'shop_skip_0002'
+    });
+    assert.equal(secondSkip.body.result?.inventoryCount, 2);
+
+    const fifty = await invoke(player, 'purchase', {
+        itemId: 'bonus_fifty', operationId: 'shop_fifty_0001'
+    });
+    assert.equal(fifty.status, 200, JSON.stringify(fifty.body));
+    assert.equal(fifty.body.result?.inventoryCount, 1);
+
+    const profile = await readProfile(player.uid);
+    assert.equal(profile.coins, 650);
+    assert.deepEqual(profile.shopInventory, { skip: 2, fifty: 1 });
 });

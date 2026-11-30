@@ -86,3 +86,20 @@ test('Firestore adapter validates owner and operation document paths', async () 
     await assert.rejects(store.runTransaction(tx => tx.getPurchase('alice', '../other')), /INVALID_STORAGE_OPERATION_ID/);
     await assert.rejects(store.runTransaction(tx => tx.setPurchase('alice', '../other', {})), /INVALID_STORAGE_OPERATION_ID/);
 });
+
+
+test('Firestore adapter persists consumable quantities through the approved user patch', async () => {
+    const db = fakeFirestore();
+    db.records.set('users/alice', { coins: 300, shopInventory: { skip: 1 } });
+    const store = createShopFirestoreStore(db);
+    const service = createShopPurchaseService({ store, now: () => 10_000 });
+
+    const receipt = await service.purchase({
+        uid: 'alice', itemId: 'bonus_fifty', operationId: 'purchase_fifty_0001'
+    });
+
+    assert.equal(receipt.kind, 'consumable');
+    assert.equal(receipt.inventoryCount, 1);
+    assert.deepEqual(db.records.get('users/alice').shopInventory, { skip: 1, fifty: 1 });
+    assert.equal(db.records.get('users/alice').coins, 150);
+});

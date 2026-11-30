@@ -28,7 +28,7 @@ export function createShopFirestoreStore(db) {
                 getPurchase: async (uid, operationId) => data(await native.get(purchaseRef(uid, operationId))),
                 setUserPatch: async (uid, patch) => {
                     if (!patch || typeof patch !== 'object' || Array.isArray(patch)) throw new Error('INVALID_USER_PATCH');
-                    const allowed = new Set(['coins', 'ownedThemes', 'equippedTheme', 'ownedFrames', 'equippedFrame', 'ownedParticles', 'equippedParticles', 'activeBonuses']);
+                    const allowed = new Set(['coins', 'ownedThemes', 'equippedTheme', 'ownedFrames', 'equippedFrame', 'ownedParticles', 'equippedParticles', 'activeBonuses', 'shopInventory']);
                     if (Object.keys(patch).some(key => !allowed.has(key))) throw new Error('FORBIDDEN_USER_PATCH');
                     native.update(userRef(uid), patch);
                 },
