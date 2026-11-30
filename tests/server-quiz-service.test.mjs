@@ -353,7 +353,7 @@ test('Classic 50/50 filters options on the server and rejects eliminated indexes
     const quiz = createQuizService({ catalog: fourOptionCatalog, store, random: () => 0.99 });
     const started = await quiz.start({
         uid: 'user-1', mode: 'classic', category: 'science',
-        difficulty: 'easy', count: 1, now: 1000
+        difficulty: 'easy', count: 1, language: 'en', now: 1000
     });
     const filtered = await quiz.useBonus({
         uid: 'user-1', sessionId: started.sessionId, questionId: started.question.id,
@@ -393,12 +393,14 @@ test('Classic bonus rejects empty inventory and conflicting operation replay', a
         uid: 'user-1', sessionId: started.sessionId, questionId: started.question.id,
         effect: 'skip', operationId: 'classic-skip-operation-02', now: 1500
     };
-    await quiz.useBonus(request);
+    const skipped = await quiz.useBonus(request);
     await assert.rejects(quiz.useBonus({
         ...request, effect: 'fifty'
     }), /BONUS_OPERATION_CONFLICT/);
     await assert.rejects(quiz.useBonus({
-        ...request, operationId: 'classic-skip-operation-03'
+        ...request,
+        questionId: skipped.nextQuestion.id,
+        operationId: 'classic-skip-operation-03'
     }), /BONUS_NOT_OWNED/);
     assert.equal(store.users.get('user-1').shopInventory.skip, 0);
 });
