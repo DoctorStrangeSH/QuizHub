@@ -50,16 +50,35 @@ export function createShopPurchaseService({ store, catalog = getAllItems(), now 
                     if (typeof item.effect !== 'string' || !Number.isSafeInteger(item.duration) || item.duration < 0) {
                         throw new Error('INVALID_SHOP_CATALOG');
                     }
-                    const activeBonuses = user.activeBonuses && typeof user.activeBonuses === 'object'
-                        && !Array.isArray(user.activeBonuses) ? { ...user.activeBonuses } : {};
-                    const activeUntil = activeBonuses[item.effect];
-                    if (Number.isSafeInteger(activeUntil) && activeUntil > timestamp) {
-                        throw new Error('BONUS_ALREADY_ACTIVE');
+
+                    // Zero-duration bonuses are consumables, not instantly-expired
+                    // timed effects. Keep their quantities separate from activeBonuses.
+                    if (item.duration === 0) {
+                        const inventory = user.shopInventory && typeof user.shopInventory === 'object'
+                            && !Array.isArray(user.shopInventory) ? { ...user.shopInventory } : {};
+                        const currentCount = inventory[item.effect] ?? 0;
+                        if (!Number.isSafeInteger(currentCount) || currentCount < 0 || currentCount >= Number.MAX_SAFE_INTEGER) {
+                            throw new Error('INVALID_SHOP_INVENTORY');
+                        }
+                        inventory[item.effect] = currentCount + 1;
+                        patch = { coins: balance - item.price, shopInventory: inventory };
+                        receipt = {
+                            uid, operationId, itemId, kind: 'consumable',
+                            effect: item.effect, inventoryCount: inventory[item.effect],
+                            coinsSpent: item.price, balance: patch.coins
+                        };
+                    } else {
+                        const activeBonuses = user.activeBonuses && typeof user.activeBonuses === 'object'
+                            && !Array.isArray(user.activeBonuses) ? { ...user.activeBonuses } : {};
+                        const activeUntil = activeBonuses[item.effect];
+                        if (Number.isSafeInteger(activeUntil) && activeUntil > timestamp) {
+                            throw new Error('BONUS_ALREADY_ACTIVE');
+                        }
+                        activeBonuses[item.effect] = timestamp + item.duration * 1000;
+                        if (!Number.isSafeInteger(activeBonuses[item.effect])) throw new Error('INVALID_BONUS_EXPIRY');
+                        patch = { coins: balance - item.price, activeBonuses };
+                        receipt = { uid, operationId, itemId, kind: 'bonus', coinsSpent: item.price, balance: patch.coins, expiresAt: activeBonuses[item.effect] };
                     }
-                    activeBonuses[item.effect] = timestamp + item.duration * 1000;
-                    if (!Number.isSafeInteger(activeBonuses[item.effect])) throw new Error('INVALID_BONUS_EXPIRY');
-                    patch = { coins: balance - item.price, activeBonuses };
-                    receipt = { uid, operationId, itemId, kind: 'bonus', coinsSpent: item.price, balance: patch.coins, expiresAt: activeBonuses[item.effect] };
                 } else {
                     const fields = COSMETIC_FIELDS[item.type];
                     if (!fields) throw new Error('UNSUPPORTED_SHOP_ITEM');
