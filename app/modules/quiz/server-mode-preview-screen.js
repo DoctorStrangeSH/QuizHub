@@ -28,7 +28,7 @@ function labels(language) {
             points: 'points', error: 'Could not complete the request',
             complete: 'Run completed', saving: 'Saving verified result…',
             lives: 'Lives', streak: 'Streak', score: 'Score', lifeLost: 'Life lost', lastLife: 'Final life — stay focused!',
-            answered: 'Questions answered', bestStreak: 'Best streak', playerScore: 'You', aiScore: 'Opponent', rounds: 'Rounds', round: 'Round', youWon: 'Victory!', youLost: 'Defeat', draw: 'Draw', player: 'You', opponent: 'Opponent', timeLeft: 'Time left', timeExpired: 'Time is up — submit to let the server verify the deadline', skip: 'Skip question', fifty: '50/50', inStock: 'In stock', skipped: 'Question skipped without a penalty',
+            answered: 'Questions answered', bestStreak: 'Best streak', playerScore: 'You', aiScore: 'Opponent', rounds: 'Rounds', round: 'Round', youWon: 'Victory!', youLost: 'Defeat', draw: 'Draw', player: 'You', opponent: 'Opponent', timeLeft: 'Time left', timeExpired: 'Time is up — submit to let the server verify the deadline', skip: 'Skip question', fifty: '50/50', inStock: 'In stock', skipped: 'Question skipped',
         }
         : {
             title: 'Предпросмотр серверного режима', loading: 'Загружаем вопрос…',
@@ -37,7 +37,7 @@ function labels(language) {
             points: 'очков', error: 'Не удалось выполнить запрос',
             complete: 'Забег завершён', saving: 'Сохраняем подтверждённый результат…',
             lives: 'Жизни', streak: 'Серия', score: 'Счёт', lifeLost: 'Потеряна жизнь', lastLife: 'Последняя жизнь — соберись!',
-            answered: 'Отвечено вопросов', bestStreak: 'Лучшая серия', playerScore: 'Вы', aiScore: 'Соперник', rounds: 'Раунды', round: 'Раунд', youWon: 'Победа!', youLost: 'Поражение', draw: 'Ничья', player: 'Вы', opponent: 'Соперник', timeLeft: 'Осталось времени', timeExpired: 'Время вышло — отправьте ответ для проверки сервером', skip: 'Пропустить вопрос', fifty: '50/50', inStock: 'В наличии', skipped: 'Вопрос пропущен без потери жизни',
+            answered: 'Отвечено вопросов', bestStreak: 'Лучшая серия', playerScore: 'Вы', aiScore: 'Соперник', rounds: 'Раунды', round: 'Раунд', youWon: 'Победа!', youLost: 'Поражение', draw: 'Ничья', player: 'Вы', opponent: 'Соперник', timeLeft: 'Осталось времени', timeExpired: 'Время вышло — отправьте ответ для проверки сервером', skip: 'Пропустить вопрос', fifty: '50/50', inStock: 'В наличии', skipped: 'Вопрос пропущен',
         };
 }
 
