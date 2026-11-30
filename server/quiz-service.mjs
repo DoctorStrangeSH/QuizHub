@@ -15,6 +15,18 @@ export function createQuizService({ catalog, store, sessionDurationMs = 15 * 60 
         throw new Error('INVALID_DURATION');
     }
 
+    function publicSessionQuestion(canonical, language, optionIndexes = null) {
+        if (!canonical) return null;
+        const question = catalog.get(canonical.id);
+        if (!question) throw new Error('QUESTION_NOT_FOUND');
+        const visible = publicQuestion(question, language);
+        if (optionIndexes == null) return visible;
+        if (!Array.isArray(optionIndexes) || optionIndexes.length !== 2 ||
+            optionIndexes.some(index => !Number.isSafeInteger(index) || index < 0 || index >= visible.options.length) ||
+            new Set(optionIndexes).size !== 2) throw new Error('INVALID_ACTIVE_QUESTION_OPTIONS');
+        return { ...visible, options: optionIndexes.map(index => visible.options[index]), answerIndexes: [...optionIndexes] };
+    }
+
     function publicConsumables(user) {
         const inventory = user?.shopInventory && typeof user.shopInventory === 'object' &&
             !Array.isArray(user.shopInventory) ? user.shopInventory : {};
@@ -84,9 +96,11 @@ export function createQuizService({ catalog, store, sessionDurationMs = 15 * 60 
                     answeredQuestions,
                     totalQuestions: session.questions.length,
                     consumables: publicConsumables(user),
-                    question: question ? publicQuestion(question, language,
-                        session.activeQuestionOptions?.questionId === next?.id
-                            ? session.activeQuestionOptions.optionIndexes : undefined) : null
+                    question: next ? publicSessionQuestion(
+                        next, language,
+                        session.activeQuestionOptions?.questionId === next.id
+                            ? session.activeQuestionOptions.optionIndexes : null
+                    ) : null
                 };
             });
         },
@@ -206,7 +220,7 @@ export function createQuizService({ catalog, store, sessionDurationMs = 15 * 60 
                     if (!question) throw new Error('QUESTION_NOT_FOUND');
                     result = {
                         effect, questionId, inventoryCount: count - 1,
-                        question: publicQuestion(question, language, optionIndexes),
+                        question: publicSessionQuestion(canonical, language, optionIndexes),
                         finished: false
                     };
                 } else {
@@ -218,8 +232,8 @@ export function createQuizService({ catalog, store, sessionDurationMs = 15 * 60 
                         effect, questionId, inventoryCount: count - 1,
                         skipped: true, correct: false, points: 0,
                         finished: outcome.finished,
-                        nextQuestion: outcome.finished ? null : publicQuestion(
-                            catalog.get(session.questions[session.answers.length].id), language
+                        nextQuestion: outcome.finished ? null : publicSessionQuestion(
+                            session.questions[session.answers.length], language
                         )
                     };
                 }
