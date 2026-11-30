@@ -215,3 +215,35 @@ test('controller applies Skip response and advances without trusting client inve
     assert.equal(skipped.state.consumables.skip, 0);
     assert.equal(skipped.state.question.id, 'q2');
 });
+
+
+test('controller reuses the same bonus operation ID after an uncertain network failure', async () => {
+    const operationIds = [];
+    let attempts = 0;
+    const controller = createModeSessionController({
+        client: {
+            start: async () => ({
+                sessionId: 'session-retry-123456', mode: 'survival',
+                deadlineAt: 9000, totalQuestions: 1,
+                question: { id: 'question-retry-123456', question: 'Q?', options: ['A', 'B'] }
+            }),
+            useBonus: async payload => {
+                operationIds.push(payload.operationId);
+                attempts++;
+                if (attempts === 1) throw new Error('NETWORK_TIMEOUT');
+                return {
+                    effect: 'skip', skipped: true, inventoryCount: 0, finished: true,
+                    progress: { answeredQuestions: 1, totalQuestions: 1, score: 0, lives: 3, currentStreak: 0, bestStreak: 0 },
+                    nextQuestion: null
+                };
+            },
+            answer: async () => ({}), resume: async () => ({}), claim: async () => ({})
+        }
+    });
+    await controller.start({ mode: 'survival', count: 1 });
+    await assert.rejects(controller.useBonus({ effect: 'skip' }), /NETWORK_TIMEOUT/);
+    const completed = await controller.useBonus({ effect: 'skip' });
+    assert.equal(completed.state.status, 'ready_to_claim');
+    assert.equal(operationIds.length, 2);
+    assert.equal(operationIds[0], operationIds[1]);
+});
