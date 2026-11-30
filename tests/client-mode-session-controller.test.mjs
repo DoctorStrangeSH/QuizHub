@@ -247,3 +247,59 @@ test('controller reuses the same bonus operation ID after an uncertain network f
     assert.equal(operationIds.length, 2);
     assert.equal(operationIds[0], operationIds[1]);
 });
+
+
+test('controller reconciles server progress when the first accepted answer response is lost', async () => {
+    const requests = [];
+    let attempts = 0;
+    const controller = createModeSessionController({
+        client: {
+            start: async () => ({
+                sessionId: 'session-answer-retry-123456',
+                mode: 'classic',
+                deadlineAt: 9000,
+                totalQuestions: 2,
+                progress: { answeredQuestions: 0 },
+                question: { id: 'question-answer-retry-123456', question: 'Q?', options: ['A', 'B'] }
+            }),
+            answer: async payload => {
+                requests.push(payload);
+                attempts++;
+                if (attempts === 1) {
+                    // Simulate the server committing the answer while the response
+                    // is lost before it reaches the browser.
+                    throw new Error('NETWORK_TIMEOUT');
+                }
+                return {
+                    replayed: true,
+                    correct: true,
+                    finished: false,
+                    progress: {
+                        answeredQuestions: 1,
+                        totalQuestions: 2,
+                        score: 10,
+                        lives: 3,
+                        currentStreak: 1,
+                        bestStreak: 1
+                    },
+                    nextQuestion: {
+                        id: 'question-answer-retry-next',
+                        question: 'Next?',
+                        options: ['C', 'D']
+                    }
+                };
+            },
+            resume: async () => ({}),
+            claim: async () => ({})
+        }
+    });
+    await controller.start({ mode: 'classic', count: 2 });
+    await assert.rejects(controller.answerDisplayed(0), /NETWORK_TIMEOUT/);
+    assert.equal(controller.getState().answeredQuestions, 0);
+    const retried = await controller.answerDisplayed(0);
+    assert.equal(retried.response.replayed, true);
+    assert.equal(retried.state.answeredQuestions, 1);
+    assert.equal(retried.state.progress.score, 10);
+    assert.equal(retried.state.question.id, 'question-answer-retry-next');
+    assert.deepEqual(requests[0], requests[1]);
+});
