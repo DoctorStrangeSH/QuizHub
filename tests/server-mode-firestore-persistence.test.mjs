@@ -136,3 +136,25 @@ test('Firestore adapter rejects unsafe session identifiers for mode sessions too
     await assert.rejects(store.runTransaction(tx => tx.getSession('../users/alice')),
         /INVALID_STORAGE_SESSION_ID/);
 });
+
+
+test('consumable use decrements Firestore inventory and advances the mode session atomically', async () => {
+    const db = fakeFirestore();
+    db.records.set('users/alice', { coins: 100, shopInventory: { skip: 1 } });
+    const service = createModeSessionService({ catalog, store: createQuizFirestoreStore(db) });
+    const started = await service.start({
+        uid: 'alice', mode: 'survival', category: 'science',
+        difficulty: 'easy', count: 2, now: 1000
+    });
+    const skipped = await service.useBonus({
+        uid: 'alice', sessionId: started.sessionId, questionId: started.question.id,
+        effect: 'skip', operationId: 'firestore-skip-0001', now: 2000
+    });
+    assert.equal(skipped.skipped, true);
+    assert.equal(skipped.progress.lives, 3);
+    assert.equal(db.records.get('users/alice').shopInventory.skip, 0);
+    const persisted = db.records.get(`quizSessions/${started.sessionId}`);
+    assert.equal(persisted.acceptedAnswers.length, 1);
+    assert.equal(persisted.acceptedAnswers[0].result.skipped, true);
+    assert.equal(persisted.modeState.lives, 3);
+});
