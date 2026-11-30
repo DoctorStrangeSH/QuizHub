@@ -90,7 +90,8 @@ export function createQuizFirestoreStore(db, { syncPublicProfiles = false } = {}
                     },
                     setShopInventory: async (uid, inventory) => {
                         if (!inventory || typeof inventory !== 'object' || Array.isArray(inventory) ||
-                            Object.keys(inventory).some(key => !['skip', 'fifty'].includes(key)) ||
+                            Object.keys(inventory).some(key => !/^[a-z][a-z0-9_]{0,63}$/.test(key) ||
+                                ['constructor', 'prototype', '__proto__'].includes(key)) ||
                             Object.values(inventory).some(count => !Number.isSafeInteger(count) || count < 0)) {
                             throw new Error('INVALID_SHOP_INVENTORY');
                         }
