@@ -6,12 +6,22 @@ import { claimSessionReward } from './quiz-reward-claim.mjs';
 // Trusted-backend orchestration contract. Must be mounted behind an authenticated
 // server endpoint, not imported by the browser. The store adapter must implement
 // serializable transactions. The current Firebase app has not been switched.
-export function createQuizService({ catalog, store, sessionDurationMs = 15 * 60 * 1000 }) {
-    if (!(catalog instanceof Map) || !store || typeof store.runTransaction !== 'function') {
+export function createQuizService({ catalog, store, sessionDurationMs = 15 * 60 * 1000, random = Math.random }) {
+    if (!(catalog instanceof Map) || !store || typeof store.runTransaction !== 'function' ||
+        typeof random !== 'function') {
         throw new Error('INVALID_SERVICE_CONFIGURATION');
     }
     if (!Number.isSafeInteger(sessionDurationMs) || sessionDurationMs < 1000) {
         throw new Error('INVALID_DURATION');
+    }
+
+    function publicConsumables(user) {
+        const inventory = user?.shopInventory && typeof user.shopInventory === 'object' &&
+            !Array.isArray(user.shopInventory) ? user.shopInventory : {};
+        return Object.fromEntries(['skip', 'fifty'].map(effect => {
+            const count = inventory[effect] ?? 0;
+            return [effect, Number.isSafeInteger(count) && count >= 0 ? count : 0];
+        }));
     }
 
     return {
@@ -31,14 +41,17 @@ export function createQuizService({ catalog, store, sessionDurationMs = 15 * 60 
                 startedAt: now,
                 deadlineAt: now + sessionDurationMs
             });
-            await store.runTransaction(async tx => {
+            const consumables = await store.runTransaction(async tx => {
                 if (await tx.getSession(id)) throw new Error('SESSION_ID_COLLISION');
+                const user = await tx.getUser(uid);
                 await tx.setSession(id, session);
+                return publicConsumables(user);
             });
             return {
                 sessionId: id,
                 deadlineAt: session.deadlineAt,
                 totalQuestions: session.questions.length,
+                consumables,
                 question: publicQuestion(selected[0], language)
             };
         },
@@ -58,6 +71,7 @@ export function createQuizService({ catalog, store, sessionDurationMs = 15 * 60 
                     };
                 }
                 const answeredQuestions = session.answers.length;
+                const user = await tx.getUser(uid);
                 const finished = answeredQuestions === session.questions.length;
                 const expired = now >= session.deadlineAt;
                 const next = !finished && !expired ? session.questions[answeredQuestions] : null;
@@ -69,7 +83,10 @@ export function createQuizService({ catalog, store, sessionDurationMs = 15 * 60 
                     deadlineAt: session.deadlineAt,
                     answeredQuestions,
                     totalQuestions: session.questions.length,
-                    question: question ? publicQuestion(question, language) : null
+                    consumables: publicConsumables(user),
+                    question: question ? publicQuestion(question, language,
+                        session.activeQuestionOptions?.questionId === next?.id
+                            ? session.activeQuestionOptions.optionIndexes : undefined) : null
                 };
             });
         },
@@ -97,6 +114,7 @@ export function createQuizService({ catalog, store, sessionDurationMs = 15 * 60 
                     if (next && now <= stored.deadlineAt && !nextQuestion) throw new Error('QUESTION_NOT_FOUND');
                     return {
                         correct: previous.answerIndex === canonical.correctIndex,
+                        skipped: Boolean(previous.skipped),
                         points: previous.answerIndex === canonical.correctIndex ? canonical.points : 0,
                         finished: stored.answers.length === stored.questions.length,
                         nextQuestion: nextQuestion ? publicQuestion(nextQuestion, language) : null,
@@ -105,10 +123,14 @@ export function createQuizService({ catalog, store, sessionDurationMs = 15 * 60 
                 }
                 // Apply modifications only to a copy; failed requests must not
                 // mutate an object cached by the persistence adapter.
+                const allowedOptions = stored.activeQuestionOptions?.questionId === questionId
+                    ? stored.activeQuestionOptions.optionIndexes : null;
+                if (allowedOptions && !allowedOptions.includes(answerIndex)) throw new Error('INVALID_ANSWER');
                 const session = structuredClone(stored);
                 const outcome = submitAnswer(session, {
                     uid, questionId, answerIndex, at: now
                 });
+                session.activeQuestionOptions = null;
                 await tx.setSession(sessionId, session);
                 const next = session.questions[session.answers.length];
                 const nextQuestion = next ? catalog.get(next.id) : null;
@@ -120,6 +142,92 @@ export function createQuizService({ catalog, store, sessionDurationMs = 15 * 60 
                     nextQuestion: nextQuestion ? publicQuestion(nextQuestion, language) : null,
                     replayed: false
                 };
+            });
+        },
+
+        async useBonus({ uid, sessionId, questionId, effect, operationId, language = 'ru', now }) {
+            if (typeof uid !== 'string' || !uid.trim()) throw new Error('AUTH_REQUIRED');
+            if (typeof sessionId !== 'string' || !sessionId) throw new Error('INVALID_SESSION_ID');
+            if (typeof questionId !== 'string' || !questionId) throw new Error('INVALID_QUESTION_ID');
+            if (!['skip', 'fifty'].includes(effect)) throw new Error('INVALID_BONUS');
+            if (typeof operationId !== 'string' || !/^[A-Za-z0-9_-]{16,128}$/.test(operationId)) {
+                throw new Error('INVALID_BONUS_OPERATION_ID');
+            }
+            if (!['ru', 'en'].includes(language)) throw new Error('INVALID_LANGUAGE');
+            if (!Number.isSafeInteger(now) || now < 0) throw new Error('INVALID_TIME');
+
+            return store.runTransaction(async tx => {
+                const stored = await tx.getSession(sessionId);
+                if (!stored) throw new Error('SESSION_NOT_FOUND');
+                if (stored.uid !== uid) throw new Error('NOT_SESSION_OWNER');
+                const receipts = Array.isArray(stored.bonusReceipts) ? stored.bonusReceipts : [];
+                const previous = receipts.find(receipt => receipt.operationId === operationId);
+                if (previous) {
+                    if (previous.effect !== effect || previous.questionId !== questionId) {
+                        throw new Error('BONUS_OPERATION_CONFLICT');
+                    }
+                    return { ...previous.result, replayed: true };
+                }
+                if (stored.finalized) throw new Error('SESSION_CLOSED');
+                if (now < stored.startedAt) throw new Error('INVALID_TIME');
+                if (now >= stored.deadlineAt) throw new Error('SESSION_EXPIRED');
+                const index = stored.answers.length;
+                const canonical = stored.questions[index];
+                if (!canonical || canonical.id !== questionId) throw new Error('OUT_OF_ORDER');
+                if (stored.answers.some(answer => answer.questionId === questionId)) {
+                    throw new Error('QUESTION_ALREADY_ANSWERED');
+                }
+                if (effect === 'fifty' && stored.activeQuestionOptions?.questionId === questionId) {
+                    throw new Error('BONUS_ALREADY_USED');
+                }
+                if (effect === 'fifty' && canonical.optionCount < 3) throw new Error('BONUS_NOT_APPLICABLE');
+
+                const user = await tx.getUser(uid);
+                if (!user) throw new Error('USER_NOT_FOUND');
+                const inventory = user.shopInventory && typeof user.shopInventory === 'object' &&
+                    !Array.isArray(user.shopInventory) ? { ...user.shopInventory } : {};
+                const count = inventory[effect] ?? 0;
+                if (!Number.isSafeInteger(count) || count < 0) throw new Error('INVALID_SHOP_INVENTORY');
+                if (count < 1) throw new Error('BONUS_NOT_OWNED');
+
+                const session = structuredClone(stored);
+                let result;
+                if (effect === 'fifty') {
+                    const incorrect = Array.from({ length: canonical.optionCount }, (_, option) => option)
+                        .filter(option => option !== canonical.correctIndex);
+                    const randomValue = random();
+                    if (typeof randomValue !== 'number' || randomValue < 0 || randomValue >= 1) {
+                        throw new Error('INVALID_RANDOM_SOURCE');
+                    }
+                    const optionIndexes = [canonical.correctIndex,
+                        incorrect[Math.floor(randomValue * incorrect.length)]].sort((a, b) => a - b);
+                    session.activeQuestionOptions = { questionId, optionIndexes };
+                    const question = catalog.get(canonical.id);
+                    if (!question) throw new Error('QUESTION_NOT_FOUND');
+                    result = {
+                        effect, questionId, inventoryCount: count - 1,
+                        question: publicQuestion(question, language, optionIndexes),
+                        finished: false
+                    };
+                } else {
+                    const outcome = submitAnswer(session, {
+                        uid, questionId, answerIndex: null, skipped: true, at: now
+                    });
+                    session.activeQuestionOptions = null;
+                    result = {
+                        effect, questionId, inventoryCount: count - 1,
+                        skipped: true, correct: false, points: 0,
+                        finished: outcome.finished,
+                        nextQuestion: outcome.finished ? null : publicQuestion(
+                            catalog.get(session.questions[session.answers.length].id), language
+                        )
+                    };
+                }
+                inventory[effect] = count - 1;
+                await tx.setShopInventory(uid, inventory);
+                session.bonusReceipts = [...receipts, { operationId, effect, questionId, result }];
+                await tx.setSession(sessionId, session);
+                return { ...result, replayed: false };
             });
         },
 
