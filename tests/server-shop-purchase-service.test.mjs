@@ -120,3 +120,58 @@ test('equipping requires server-confirmed ownership and never changes the coin b
     await assert.rejects(service.equip({ uid: 'alice', itemId: 'bonus_xp_boost' }), /UNSUPPORTED_SHOP_ITEM/);
     assert.equal(store.users.bob.coins, 99);
 });
+
+
+test('zero-duration bonuses are stored as consumable inventory instead of expired timed effects', async () => {
+    const store = makeStore({ alice: { coins: 500, activeBonuses: { skip: 999_999 } } });
+    const service = createShopPurchaseService({ store, now: () => 10_000 });
+
+    const first = await service.purchase({
+        uid: 'alice', itemId: 'bonus_skip', operationId: 'purchase_skip_0001'
+    });
+    assert.equal(first.kind, 'consumable');
+    assert.equal(first.effect, 'skip');
+    assert.equal(first.inventoryCount, 1);
+    assert.equal(first.balance, 400);
+    assert.equal(store.users.alice.shopInventory.skip, 1);
+    assert.equal(store.users.alice.activeBonuses.skip, 999_999);
+
+    const retry = await service.purchase({
+        uid: 'alice', itemId: 'bonus_skip', operationId: 'purchase_skip_0001'
+    });
+    assert.equal(retry.alreadyPurchased, true);
+    assert.equal(retry.inventoryCount, 1);
+    assert.equal(store.users.alice.coins, 400);
+    assert.equal(store.users.alice.shopInventory.skip, 1);
+    assert.equal(store.ledger.size, 1);
+
+    const second = await service.purchase({
+        uid: 'alice', itemId: 'bonus_skip', operationId: 'purchase_skip_0002'
+    });
+    assert.equal(second.inventoryCount, 2);
+    assert.equal(store.users.alice.shopInventory.skip, 2);
+    assert.equal(store.users.alice.coins, 300);
+    assert.equal(store.ledger.size, 2);
+});
+
+test('50/50 consumable uses its own inventory key and rejects corrupted quantities', async () => {
+    const store = makeStore({
+        alice: { coins: 500, shopInventory: { skip: 2, fifty: 0 } },
+        bob: { coins: 500, shopInventory: { fifty: -1 } }
+    });
+    const service = createShopPurchaseService({ store, now: () => 10_000 });
+
+    const receipt = await service.purchase({
+        uid: 'alice', itemId: 'bonus_fifty', operationId: 'purchase_fifty_0001'
+    });
+    assert.equal(receipt.kind, 'consumable');
+    assert.equal(receipt.effect, 'fifty');
+    assert.equal(receipt.inventoryCount, 1);
+    assert.deepEqual(store.users.alice.shopInventory, { skip: 2, fifty: 1 });
+    assert.equal(store.users.alice.coins, 350);
+
+    await assert.rejects(service.purchase({
+        uid: 'bob', itemId: 'bonus_fifty', operationId: 'purchase_fifty_0002'
+    }), /INVALID_SHOP_INVENTORY/);
+    assert.equal(store.users.bob.coins, 500);
+});
