@@ -124,14 +124,17 @@ export function createQuizService({ catalog, store, sessionDurationMs = 15 * 60 
                     const canonical = stored.questions[previousIndex];
                     if (!canonical || canonical.id !== questionId) throw new Error('INVALID_ANSWER_LOG');
                     const next = stored.questions[stored.answers.length];
-                    const nextQuestion = next && now <= stored.deadlineAt ? catalog.get(next.id) : null;
-                    if (next && now <= stored.deadlineAt && !nextQuestion) throw new Error('QUESTION_NOT_FOUND');
+                    const nextQuestion = next && now <= stored.deadlineAt
+                        ? publicSessionQuestion(next, language,
+                            stored.activeQuestionOptions?.questionId === next.id
+                                ? stored.activeQuestionOptions.optionIndexes : null)
+                        : null;
                     return {
                         correct: previous.answerIndex === canonical.correctIndex,
                         skipped: Boolean(previous.skipped),
                         points: previous.answerIndex === canonical.correctIndex ? canonical.points : 0,
                         finished: stored.answers.length === stored.questions.length,
-                        nextQuestion: nextQuestion ? publicQuestion(nextQuestion, language) : null,
+                        nextQuestion,
                         replayed: true
                     };
                 }
