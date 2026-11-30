@@ -210,6 +210,8 @@ export function createModeSessionService({
                 const index = currentIndex(stored.modeState);
                 const canonical = stored.questions[index];
                 if (!canonical || canonical.id !== questionId) throw new Error('OUT_OF_ORDER');
+                const allowedOptions = activeQuestionOptions(stored, questionId);
+                if (allowedOptions && !allowedOptions.includes(answerIndex)) throw new Error('INVALID_ANSWER');
                 const session = structuredClone(stored);
                 const aiRandomValue = session.domainMode === 'duel' ? random() : undefined;
                 const applied = applyCanonicalModeAnswer({
