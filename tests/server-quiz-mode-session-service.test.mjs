@@ -363,6 +363,10 @@ test('50/50 keeps the correct option, maps visible answers to canonical indexes 
     await assert.rejects(service.useBonus({
         ...request, operationId: 'fifty-operation-0002'
     }), /BONUS_ALREADY_USED/);
+    await assert.rejects(service.answer({
+        uid: 'player-1', sessionId: started.sessionId,
+        questionId: started.question.id, answerIndex: 0, now: 3000
+    }), /INVALID_ANSWER/);
     const answered = await service.answer({
         uid: 'player-1', sessionId: started.sessionId,
         questionId: started.question.id, answerIndex: filtered.question.answerIndexes[0], now: 3000
