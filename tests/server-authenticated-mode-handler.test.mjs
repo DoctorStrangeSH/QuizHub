@@ -5,7 +5,7 @@ import { createModeCallableAdapter } from '../server/firebase-mode-callable-adap
 
 function setup() {
     const calls = [];
-    const service = Object.fromEntries(['start', 'answer', 'resume'].map(operation => [
+    const service = Object.fromEntries(['start', 'answer', 'resume', 'useBonus'].map(operation => [
         operation, async input => {
             calls.push({ operation, input });
             return { operation, ok: true };
@@ -23,7 +23,8 @@ test('authenticated mode boundary derives uid and clock from trusted context', a
     await handler('start', { mode: 'duel', category: 'all', difficulty: 'easy', count: 7 }, context);
     await handler('answer', { sessionId: 's1', questionId: 'q1', answerIndex: 0 }, context);
     await handler('resume', { sessionId: 's1', language: 'en' }, context);
-    assert.deepEqual(calls.map(call => call.operation), ['start', 'answer', 'resume']);
+    await handler('useBonus', { sessionId: 's1', questionId: 'q1', effect: 'skip', operationId: 'skip-operation-0001' }, context);
+    assert.deepEqual(calls.map(call => call.operation), ['start', 'answer', 'resume', 'useBonus']);
     for (const call of calls) {
         assert.equal(call.input.uid, 'verified-player');
         assert.equal(call.input.now, 123456);
@@ -72,6 +73,7 @@ test('callable adapter maps authentication, ownership and precondition errors sa
         assert.equal(context.now, 777);
         if (operation === 'owner') throw new Error('NOT_SESSION_OWNER');
         if (operation === 'wait') throw new Error('SESSION_INCOMPLETE');
+        if (operation === 'bonus') throw new Error('BONUS_NOT_OWNED');
         return { ok: true, payload };
     };
     const callable = createModeCallableAdapter({
