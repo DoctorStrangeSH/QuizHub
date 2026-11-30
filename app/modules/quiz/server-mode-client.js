@@ -37,7 +37,7 @@ export function createServerModeClient({ invoke, claimOperation = 'claim', suppo
             const safeServerErrors = new Set([
                 'BONUS_NOT_OWNED', 'BONUS_ALREADY_USED', 'BONUS_NOT_APPLICABLE',
                 'BONUS_OPERATION_CONFLICT', 'QUESTION_ALREADY_ANSWERED', 'QUESTION_EXPIRED',
-                'SESSION_EXPIRED', 'SESSION_CLOSED', 'OUT_OF_ORDER'
+                'SESSION_EXPIRED', 'SESSION_CLOSED', 'OUT_OF_ORDER', 'MODE_FINISHED'
             ]);
             const mapped = safeServerErrors.has(error?.message) ? error.message : ({
                 'unauthenticated': 'AUTH_REQUIRED',
