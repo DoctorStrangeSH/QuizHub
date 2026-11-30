@@ -40,7 +40,7 @@ export function createSession({ uid, mode, questions, startedAt, deadlineAt }) {
     };
 }
 
-export function submitAnswer(session, { uid, questionId, answerIndex, at }) {
+export function submitAnswer(session, { uid, questionId, answerIndex, at, skipped = false }) {
     if (!session || session.finalized) throw new Error('SESSION_CLOSED');
     if (uid !== session.uid) throw new Error('NOT_SESSION_OWNER');
     if (!Number.isSafeInteger(at) || at < session.startedAt || at > session.deadlineAt) {
@@ -49,13 +49,16 @@ export function submitAnswer(session, { uid, questionId, answerIndex, at }) {
     const question = session.questions[session.answers.length];
     if (!question) throw new Error('ALL_QUESTIONS_ANSWERED');
     if (questionId !== question.id) throw new Error('OUT_OF_ORDER');
-    if (!Number.isSafeInteger(answerIndex) || answerIndex < 0 || answerIndex >= question.optionCount) {
+    if (typeof skipped !== 'boolean') throw new Error('INVALID_ANSWER');
+    if (skipped ? answerIndex !== null :
+        (!Number.isSafeInteger(answerIndex) || answerIndex < 0 || answerIndex >= question.optionCount)) {
         throw new Error('INVALID_ANSWER');
     }
 
-    const correct = answerIndex === question.correctIndex;
+    const correct = !skipped && answerIndex === question.correctIndex;
     const answer = {
         questionId, answerIndex, correct,
+        ...(skipped ? { skipped: true } : {}),
         points: correct ? question.points : 0,
         answeredAt: at
     };
@@ -80,16 +83,19 @@ export function finalizeSession(session, { uid, at }) {
     for (let i = 0; i < session.answers.length; i++) {
         const answer = session.answers[i];
         const question = session.questions[i];
+        const skipped = answer?.skipped === true;
         if (!answer || answer.questionId !== question.id ||
-            !Number.isSafeInteger(answer.answerIndex) ||
-            answer.answerIndex < 0 || answer.answerIndex >= question.optionCount ||
+            (skipped ? answer.answerIndex !== null :
+                (!Number.isSafeInteger(answer.answerIndex) ||
+                 answer.answerIndex < 0 || answer.answerIndex >= question.optionCount)) ||
+            (answer.skipped !== undefined && typeof answer.skipped !== 'boolean') ||
             !Number.isSafeInteger(answer.answeredAt) ||
             answer.answeredAt < previousAnswerAt || answer.answeredAt > session.deadlineAt ||
             answer.answeredAt > at) {
             throw new Error('INVALID_ANSWER_LOG');
         }
         previousAnswerAt = answer.answeredAt;
-        if (answer.answerIndex === question.correctIndex) {
+        if (!skipped && answer.answerIndex === question.correctIndex) {
             score += question.points;
             correctAnswers++;
         }
