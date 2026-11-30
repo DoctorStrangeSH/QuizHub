@@ -77,11 +77,6 @@ function bonusMarkup(state, language) {
         </div>`;
 }
 
-function bonusOperationId() {
-    if (typeof globalThis.crypto?.randomUUID !== 'function') throw new Error('BONUS_OPERATION_ID_UNAVAILABLE');
-    return globalThis.crypto.randomUUID();
-}
-
 function progressMarkup(language) {
     const progress = controller?.getState().progress;
     if (!progress) return '';
@@ -283,7 +278,6 @@ export function attachServerModePreviewListeners(onExit = () => window.navigateT
             try {
                 const result = await controller.useBonus({
                     effect,
-                    operationId: bonusOperationId(),
                     language: settingsSnapshot.language
                 });
                 lastResponse = result.response;
