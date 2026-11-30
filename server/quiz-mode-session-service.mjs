@@ -208,6 +208,10 @@ export function createModeSessionService({
                     };
                 }
                 const index = currentIndex(stored.modeState);
+                if (index >= stored.questions.length ||
+                    (stored.domainMode === 'survival' && stored.modeState.lives <= 0)) {
+                    throw new Error('MODE_FINISHED');
+                }
                 const canonical = stored.questions[index];
                 if (!canonical || canonical.id !== questionId) throw new Error('OUT_OF_ORDER');
                 const allowedOptions = activeQuestionOptions(stored, questionId);
