@@ -159,7 +159,10 @@ export function createModeSessionService({
                 const expired = now >= session.deadlineAt;
                 const user = await tx.getUser(uid);
                 const question = !finished && !expired
-                    ? publicNext(catalog, session.questions[index], language)
+                    ? publicNext(
+                        catalog, session.questions[index], language,
+                        activeQuestionOptions(session, session.questions[index].id)
+                    )
                     : null;
                 return {
                     status: finished ? 'ready_to_complete' : expired ? 'expired' : 'in_progress',
@@ -171,10 +174,7 @@ export function createModeSessionService({
                     consumables: publicConsumables(user),
                     deadlineAt: session.deadlineAt,
                     questionDeadlineAt: session.questionDeadlineAt,
-                    question: question && publicNext(
-                        catalog, session.questions[index], language,
-                        activeQuestionOptions(session, session.questions[index].id)
-                    )
+                    question
                 };
             });
         },
