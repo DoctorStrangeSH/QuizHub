@@ -106,6 +106,44 @@ test('Auth + Functions + Firestore: Duel, Survival and Time Trial use trusted se
             let question = started.question;
             let lastAnswer;
             let firstAnswerIndex = 0;
+            let canonicalAnswerIndex = 0;
+            if (scenario.mode === 'duel') {
+                const operationId = randomUUID();
+                const filtered = await invoke(alice, 'useBonus', {
+                    sessionId: started.sessionId,
+                    questionId: question.id,
+                    effect: 'fifty',
+                    operationId,
+                    language: 'en'
+                });
+                assert.equal(filtered.status, 200, JSON.stringify(filtered.body));
+                const bonus = filtered.body.result;
+                assert.equal(bonus.effect, 'fifty');
+                assert.equal(bonus.question.options.length, 2);
+                assert.equal(bonus.question.answerIndexes.length, 2);
+                assert.equal(bonus.inventoryCount, 0);
+                assert.equal('correctIndex' in bonus.question, false);
+                const eliminated = [0, 1, 2, 3].find(index => !bonus.question.answerIndexes.includes(index));
+                assert.notEqual(eliminated, undefined);
+                const rejected = await invoke(alice, 'answer', {
+                    sessionId: started.sessionId,
+                    questionId: question.id,
+                    answerIndex: eliminated,
+                    language: 'en'
+                });
+                assert.equal(rejected.body.error?.status, 'INVALID_ARGUMENT');
+                const replay = await invoke(alice, 'useBonus', {
+                    sessionId: started.sessionId,
+                    questionId: question.id,
+                    effect: 'fifty',
+                    operationId,
+                    language: 'en'
+                });
+                assert.equal(replay.status, 200, JSON.stringify(replay.body));
+                assert.equal(replay.body.result.replayed, true);
+                question = bonus.question;
+                canonicalAnswerIndex = bonus.question.answerIndexes[0];
+            }
             if (scenario.mode === 'survival') {
                 const operationId = randomUUID();
                 const skipped = await invoke(alice, 'useBonus', {
@@ -136,7 +174,7 @@ test('Auth + Functions + Firestore: Duel, Survival and Time Trial use trusted se
                 const answerPayload = {
                     sessionId: started.sessionId,
                     questionId: question.id,
-                    answerIndex: 0,
+                    answerIndex: index === firstAnswerIndex ? canonicalAnswerIndex : 0,
                     language: 'en'
                 };
                 const answer = await invoke(alice, 'answer', answerPayload);
@@ -194,7 +232,7 @@ test('Auth + Functions + Firestore: Duel, Survival and Time Trial use trusted se
         assert.equal(aliceProfile.weeklyExperience, expectedXp);
         assert.equal(aliceProfile.quizzesCompleted, 3);
         assert.equal(aliceProfile.shopInventory.skip, 0);
-        assert.equal(aliceProfile.shopInventory.fifty, 1);
+        assert.equal(aliceProfile.shopInventory.fifty, 0);
         assert.equal(aliceProfile.stats.totalGames, 3);
         assert.equal(aliceProfile.stats.totalQuestions, 6);
         assert.equal(aliceProfile.stats.correctAnswers,
