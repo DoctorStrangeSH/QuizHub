@@ -50,11 +50,28 @@ function questionDeadline(state, now, sessionDeadlineAt) {
     return state.mode === 'timetrial' ? Math.min(now + QUESTION_TIME_MS, sessionDeadlineAt) : null;
 }
 
-function publicNext(catalog, canonical, language) {
+function publicNext(catalog, canonical, language, optionIndexes = null) {
     if (!canonical) return null;
     const question = catalog.get(canonical.id);
     if (!question) throw new Error('QUESTION_NOT_FOUND');
-    return publicQuestion(question, language);
+    const visible = publicQuestion(question, language);
+    if (optionIndexes == null) return visible;
+    if (!Array.isArray(optionIndexes) || optionIndexes.length < 2 ||
+        optionIndexes.some(index => !Number.isSafeInteger(index) || index < 0 || index >= visible.options.length) ||
+        new Set(optionIndexes).size !== optionIndexes.length) {
+        throw new Error('INVALID_ACTIVE_QUESTION_OPTIONS');
+    }
+    return {
+        ...visible,
+        options: optionIndexes.map(index => visible.options[index]),
+        answerIndexes: [...optionIndexes]
+    };
+}
+
+function activeQuestionOptions(session, questionId) {
+    return session.activeQuestionOptions?.questionId === questionId
+        ? session.activeQuestionOptions.optionIndexes
+        : null;
 }
 
 export function createModeSessionService({
@@ -140,7 +157,10 @@ export function createModeSessionService({
                     progress: publicProgress(session.modeState),
                     deadlineAt: session.deadlineAt,
                     questionDeadlineAt: session.questionDeadlineAt,
-                    question
+                    question: question && publicNext(
+                        catalog, session.questions[index], language,
+                        activeQuestionOptions(session, session.questions[index].id)
+                    )
                 };
             });
         },
@@ -188,6 +208,7 @@ export function createModeSessionService({
                     aiRandomValue
                 });
                 session.modeState = applied.state;
+                session.activeQuestionOptions = null;
                 session.acceptedAnswers.push({
                     questionId,
                     answerIndex,
@@ -208,6 +229,130 @@ export function createModeSessionService({
                     questionDeadlineAt: session.questionDeadlineAt,
                     nextQuestion: finished ? null : publicNext(catalog, session.questions[nextIndex], language)
                 };
+            });
+        },
+
+        async useBonus({ uid, sessionId, questionId, effect, operationId, language = 'ru', now }) {
+            if (typeof uid !== 'string' || !uid.trim()) throw new Error('AUTH_REQUIRED');
+            if (typeof sessionId !== 'string' || !sessionId) throw new Error('INVALID_SESSION_ID');
+            if (typeof questionId !== 'string' || !questionId) throw new Error('INVALID_QUESTION_ID');
+            if (!['skip', 'fifty'].includes(effect)) throw new Error('INVALID_BONUS');
+            if (typeof operationId !== 'string' || !/^[A-Za-z0-9_-]{16,128}$/.test(operationId)) {
+                throw new Error('INVALID_BONUS_OPERATION_ID');
+            }
+            if (!['ru', 'en'].includes(language)) throw new Error('INVALID_LANGUAGE');
+            if (!Number.isSafeInteger(now) || now < 0) throw new Error('INVALID_TIME');
+
+            return store.runTransaction(async tx => {
+                const stored = await tx.getSession(sessionId);
+                if (!stored) throw new Error('SESSION_NOT_FOUND');
+                if (stored.uid !== uid) throw new Error('NOT_SESSION_OWNER');
+
+                const receipts = Array.isArray(stored.bonusReceipts) ? stored.bonusReceipts : [];
+                const previous = receipts.find(receipt => receipt.operationId === operationId);
+                if (previous) {
+                    if (previous.effect !== effect || previous.questionId !== questionId) {
+                        throw new Error('BONUS_OPERATION_CONFLICT');
+                    }
+                    return { ...previous.result, replayed: true };
+                }
+
+                if (stored.finalized) throw new Error('SESSION_CLOSED');
+                if (now < stored.startedAt) throw new Error('INVALID_TIME');
+                if (now >= stored.deadlineAt) throw new Error('SESSION_EXPIRED');
+
+                const index = currentIndex(stored.modeState);
+                const canonical = stored.questions[index];
+                if (!canonical || canonical.id !== questionId) throw new Error('OUT_OF_ORDER');
+                if (stored.acceptedAnswers.some(answer => answer.questionId === questionId)) {
+                    throw new Error('QUESTION_ALREADY_ANSWERED');
+                }
+                if (effect === 'fifty' && activeQuestionOptions(stored, questionId)) {
+                    throw new Error('BONUS_ALREADY_USED');
+                }
+                if (effect === 'fifty' && canonical.optionCount < 3) {
+                    throw new Error('BONUS_NOT_APPLICABLE');
+                }
+                if (stored.domainMode === 'timetrial' &&
+                    Number.isSafeInteger(stored.questionDeadlineAt) && now >= stored.questionDeadlineAt) {
+                    throw new Error('QUESTION_EXPIRED');
+                }
+
+                // Read inventory in the same Firestore transaction as the session.
+                const user = await tx.getUser(uid);
+                if (!user) throw new Error('USER_NOT_FOUND');
+                const inventory = user.shopInventory && typeof user.shopInventory === 'object' &&
+                    !Array.isArray(user.shopInventory) ? { ...user.shopInventory } : {};
+                const count = inventory[effect] ?? 0;
+                if (!Number.isSafeInteger(count) || count < 0) throw new Error('INVALID_SHOP_INVENTORY');
+                if (count < 1) throw new Error('BONUS_NOT_OWNED');
+
+                const session = structuredClone(stored);
+                let result;
+                if (effect === 'fifty') {
+                    const incorrect = Array.from({ length: canonical.optionCount }, (_, option) => option)
+                        .filter(option => option !== canonical.correctIndex);
+                    const randomValue = random();
+                    if (typeof randomValue !== 'number' || randomValue < 0 || randomValue >= 1) {
+                        throw new Error('INVALID_RANDOM_SOURCE');
+                    }
+                    const retainedWrong = incorrect[Math.floor(randomValue * incorrect.length)];
+                    const optionIndexes = [canonical.correctIndex, retainedWrong].sort((a, b) => a - b);
+                    session.activeQuestionOptions = { questionId, optionIndexes };
+                    result = {
+                        effect, questionId, inventoryCount: count - 1,
+                        question: publicNext(catalog, canonical, language, optionIndexes),
+                        finished: false
+                    };
+                } else {
+                    const previousLives = session.modeState.lives;
+                    const incorrectIndex = canonical.correctIndex === 0 ? 1 : 0;
+                    const aiRandomValue = session.domainMode === 'duel' ? random() : undefined;
+                    const applied = applyCanonicalModeAnswer({
+                        state: session.modeState,
+                        question: canonical,
+                        answerIndex: incorrectIndex,
+                        now,
+                        sessionDeadlineAt: session.deadlineAt,
+                        questionDeadlineAt: session.questionDeadlineAt,
+                        aiRandomValue
+                    });
+                    session.modeState = applied.state;
+                    if (session.domainMode === 'survival') {
+                        session.modeState.lives = previousLives;
+                        session.modeState.currentStreak = 0;
+                        const last = session.modeState.answerLog.at(-1);
+                        last.skipped = true;
+                    } else if (session.domainMode === 'timetrial') {
+                        session.modeState.answerLog.at(-1).skipped = true;
+                    } else {
+                        session.modeState.roundLog.at(-1).playerSkipped = true;
+                    }
+                    session.activeQuestionOptions = null;
+                    const answerResult = { ...applied.result, skipped: true };
+                    session.acceptedAnswers.push({
+                        questionId, answerIndex: null, answeredAt: now, result: answerResult
+                    });
+                    const nextIndex = currentIndex(session.modeState);
+                    const finished = nextIndex >= session.questions.length ||
+                        (session.domainMode === 'survival' && session.modeState.lives <= 0);
+                    session.questionDeadlineAt = !finished && session.domainMode === 'timetrial'
+                        ? questionDeadline(session.modeState, now, session.deadlineAt)
+                        : null;
+                    result = {
+                        ...answerResult,
+                        effect, inventoryCount: count - 1, finished,
+                        progress: publicProgress(session.modeState),
+                        questionDeadlineAt: session.questionDeadlineAt,
+                        nextQuestion: finished ? null : publicNext(catalog, session.questions[nextIndex], language)
+                    };
+                }
+
+                inventory[effect] = count - 1;
+                await tx.setShopInventory(uid, inventory);
+                session.bonusReceipts = [...receipts, { operationId, effect, questionId, result }];
+                await tx.setSession(sessionId, session);
+                return { ...result, replayed: false };
             });
         },
 
