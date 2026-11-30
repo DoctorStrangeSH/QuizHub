@@ -14,20 +14,30 @@ const catalog = buildQuestionCatalog({
     }
 });
 
-function makeStore() {
+function makeStore(initialUsers = {}) {
     const sessions = new Map();
+    const users = new Map(Object.entries(initialUsers).map(([uid, value]) => [uid, structuredClone(value)]));
     let queue = Promise.resolve();
     return {
-        sessions,
+        sessions, users,
         runTransaction(callback) {
             const task = queue.then(async () => {
                 const staged = new Map();
+                const stagedUsers = new Map();
                 const tx = {
                     getSession: async id => structuredClone(staged.get(id) ?? sessions.get(id) ?? null),
-                    setSession: async (id, value) => staged.set(id, structuredClone(value))
+                    setSession: async (id, value) => staged.set(id, structuredClone(value)),
+                    getUser: async uid => structuredClone(stagedUsers.get(uid) ?? users.get(uid) ?? null),
+                    setShopInventory: async (uid, shopInventory) => {
+                        const user = structuredClone(stagedUsers.get(uid) ?? users.get(uid));
+                        if (!user) throw new Error('USER_NOT_FOUND');
+                        user.shopInventory = structuredClone(shopInventory);
+                        stagedUsers.set(uid, user);
+                    }
                 };
                 const result = await callback(tx);
                 for (const [id, value] of staged) sessions.set(id, value);
+                for (const [uid, value] of stagedUsers) users.set(uid, value);
                 return result;
             });
             queue = task.catch(() => {});
@@ -284,4 +294,96 @@ test('concurrent identical Duel answer requests commit one round and reuse one o
     });
     assert.equal(resumed.answeredQuestions, 1);
     assert.equal(resumed.progress.playerScore, 10);
+});
+
+
+const fourOptionCatalog = buildQuestionCatalog({
+    science: {
+        easy: Array.from({ length: 4 }, (_, i) => ({
+            questionRU: `Четыре варианта ${i}?`, questionEN: `Four options ${i}?`,
+            optionsRU: ['А', 'Б', 'В', 'Г'], optionsEN: ['A', 'B', 'C', 'D'],
+            correctIndex: 2, points: 10
+        })),
+        medium: [], hard: []
+    }
+});
+
+test('Skip consumes one item atomically and advances Survival without losing a life', async () => {
+    const store = makeStore({ 'player-1': { shopInventory: { skip: 1, fifty: 0 } } });
+    const service = createModeSessionService({ catalog, store, sessionDurationMs: 60_000 });
+    const started = await service.start({
+        uid: 'player-1', mode: 'survival', category: 'science',
+        difficulty: 'easy', count: 2, now: 1000
+    });
+    const request = {
+        uid: 'player-1', sessionId: started.sessionId, questionId: started.question.id,
+        effect: 'skip', operationId: 'skip-operation-0001', now: 2000
+    };
+    const skipped = await service.useBonus(request);
+    assert.equal(skipped.skipped, true);
+    assert.equal(skipped.correct, false);
+    assert.equal(skipped.progress.answeredQuestions, 1);
+    assert.equal(skipped.progress.lives, 3);
+    assert.equal(skipped.progress.currentStreak, 0);
+    assert.equal(store.users.get('player-1').shopInventory.skip, 0);
+    const retry = await service.useBonus(request);
+    assert.equal(retry.replayed, true);
+    assert.equal(retry.progress.answeredQuestions, 1);
+    assert.equal(store.users.get('player-1').shopInventory.skip, 0);
+    const next = await service.answer({
+        uid: 'player-1', sessionId: started.sessionId,
+        questionId: skipped.nextQuestion.id, answerIndex: 1, now: 3000
+    });
+    assert.equal(next.progress.lives, 3);
+    assert.equal(next.progress.answeredQuestions, 2);
+});
+
+test('50/50 keeps the correct option, maps visible answers to canonical indexes and cannot be consumed twice', async () => {
+    const store = makeStore({ 'player-1': { shopInventory: { fifty: 1 } } });
+    const service = createModeSessionService({
+        catalog: fourOptionCatalog, store, random: () => 0.99
+    });
+    const started = await service.start({
+        uid: 'player-1', mode: 'survival', category: 'science',
+        difficulty: 'easy', count: 1, now: 1000
+    });
+    const request = {
+        uid: 'player-1', sessionId: started.sessionId, questionId: started.question.id,
+        effect: 'fifty', operationId: 'fifty-operation-0001', now: 2000
+    };
+    const filtered = await service.useBonus(request);
+    assert.equal(filtered.question.options.length, 2);
+    assert.deepEqual(filtered.question.answerIndexes, [2, 3]);
+    assert.equal('correctIndex' in filtered.question, false);
+    assert.equal(filtered.inventoryCount, 0);
+    assert.equal(store.users.get('player-1').shopInventory.fifty, 0);
+    const retry = await service.useBonus(request);
+    assert.equal(retry.replayed, true);
+    assert.deepEqual(retry.question.answerIndexes, [2, 3]);
+    await assert.rejects(service.useBonus({
+        ...request, operationId: 'fifty-operation-0002'
+    }), /BONUS_ALREADY_USED/);
+    const answered = await service.answer({
+        uid: 'player-1', sessionId: started.sessionId,
+        questionId: started.question.id, answerIndex: filtered.question.answerIndexes[0], now: 3000
+    });
+    assert.equal(answered.correct, true);
+    assert.equal(answered.finished, true);
+});
+
+test('bonus use rejects empty inventory, foreign owners and malformed operation identifiers', async () => {
+    const store = makeStore({ 'player-1': { shopInventory: { skip: 0 } } });
+    const service = createModeSessionService({ catalog, store });
+    const started = await service.start({
+        uid: 'player-1', mode: 'survival', category: 'science',
+        difficulty: 'easy', count: 1, now: 1000
+    });
+    const request = {
+        uid: 'player-1', sessionId: started.sessionId, questionId: started.question.id,
+        effect: 'skip', operationId: 'skip-operation-0002', now: 2000
+    };
+    await assert.rejects(service.useBonus(request), /BONUS_NOT_OWNED/);
+    await assert.rejects(service.useBonus({ ...request, uid: 'intruder' }), /NOT_SESSION_OWNER/);
+    await assert.rejects(service.useBonus({ ...request, operationId: 'x' }), /INVALID_BONUS_OPERATION_ID/);
+    assert.equal(store.users.get('player-1').shopInventory.skip, 0);
 });
