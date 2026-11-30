@@ -39,7 +39,9 @@ function validateModeState(state, session) {
                 round.aiPoints !== (round.aiCorrect ? session.questions[i].points : 0) ||
                 accepted.questionId !== session.questions[i].id ||
                 accepted.result?.correct !== round.playerCorrect ||
-                accepted.result?.aiCorrect !== round.aiCorrect) {
+                accepted.result?.aiCorrect !== round.aiCorrect ||
+                Boolean(accepted.result?.skipped) !== Boolean(round.playerSkipped) ||
+                (round.playerSkipped && round.playerCorrect)) {
                 throw new Error('INVALID_MODE_ANSWER_LOG');
             }
             playerScore += round.points;
