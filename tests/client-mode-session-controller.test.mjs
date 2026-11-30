@@ -363,3 +363,62 @@ test('controller restores the same 50/50 option set after the accepted bonus res
     assert.equal(operationIds.length, 2);
     assert.equal(operationIds[0], operationIds[1]);
 });
+
+
+test('controller restores the same completion receipt after the claim response is lost', async () => {
+    const claimRequests = [];
+    let attempts = 0;
+    const receipt = {
+        sessionId: 'session-claim-retry-123456',
+        score: 120,
+        xp: 12,
+        coins: 6,
+        alreadyClaimed: true
+    };
+    const controller = createModeSessionController({
+        client: {
+            start: async () => ({
+                sessionId: 'session-claim-retry-123456',
+                mode: 'classic',
+                deadlineAt: 9000,
+                totalQuestions: 1,
+                question: { id: 'question-claim-retry-123456', question: 'Q?', options: ['A', 'B'] }
+            }),
+            answer: async () => ({
+                finished: true,
+                progress: {
+                    answeredQuestions: 1,
+                    totalQuestions: 1,
+                    score: 120,
+                    lives: 3,
+                    currentStreak: 1,
+                    bestStreak: 1
+                }
+            }),
+            resume: async () => ({
+                status: 'completed',
+                receipt
+            }),
+            claim: async payload => {
+                claimRequests.push(payload);
+                attempts++;
+                if (attempts === 1) {
+                    // Simulate a committed reward claim whose response was lost.
+                    throw new Error('NETWORK_TIMEOUT');
+                }
+                return receipt;
+            }
+        }
+    });
+    await controller.start({ mode: 'classic', count: 1 });
+    await controller.answerDisplayed(0);
+    await assert.rejects(controller.claim(), /NETWORK_TIMEOUT/);
+    assert.equal(controller.getState().status, 'ready_to_claim');
+    const recovered = await controller.claim();
+    assert.equal(recovered.status, 'completed');
+    assert.equal(recovered.receipt.xp, 12);
+    assert.equal(recovered.receipt.coins, 6);
+    assert.equal(recovered.receipt.alreadyClaimed, true);
+    assert.equal(claimRequests.length, 2);
+    assert.deepEqual(claimRequests[0], claimRequests[1]);
+});
