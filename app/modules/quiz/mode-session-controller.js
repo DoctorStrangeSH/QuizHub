@@ -135,8 +135,20 @@ export function createModeSessionController({ client, invoke, random = Math.rand
                     language
                 });
                 if (!response || typeof response !== 'object') throw new Error('INVALID_SERVER_RESPONSE');
-                state.answeredQuestions = Math.min(state.totalQuestions,
-                    state.answeredQuestions + (response.replayed ? 0 : 1));
+                if (Number.isSafeInteger(response.progress?.answeredQuestions)) {
+                    // A replay can be the first response the browser receives after
+                    // the original request committed but its network response was lost.
+                    // Trust the server's canonical progress instead of the local counter.
+                    state.answeredQuestions = Math.min(
+                        state.totalQuestions,
+                        response.progress.answeredQuestions
+                    );
+                } else if (!response.replayed) {
+                    state.answeredQuestions = Math.min(
+                        state.totalQuestions,
+                        state.answeredQuestions + 1
+                    );
+                }
                 state.result = response;
                 state.progress = response.progress ?? state.progress;
                 state.questionDeadlineAt = response.questionDeadlineAt ?? null;
