@@ -61,6 +61,7 @@ export function createQuizService({ catalog, store, sessionDurationMs = 15 * 60 
             });
             return {
                 sessionId: id,
+                mode: 'classic',
                 deadlineAt: session.deadlineAt,
                 totalQuestions: session.questions.length,
                 consumables,
@@ -79,6 +80,8 @@ export function createQuizService({ catalog, store, sessionDurationMs = 15 * 60 
                     // Return the existing receipt only to the session owner.
                     return {
                         status: 'completed',
+                        sessionId,
+                        mode: 'classic',
                         receipt: session.receipt ? { ...session.receipt, alreadyClaimed: true } : null
                     };
                 }
@@ -92,6 +95,7 @@ export function createQuizService({ catalog, store, sessionDurationMs = 15 * 60 
                 return {
                     status: finished ? 'ready_to_complete' : expired ? 'expired' : 'in_progress',
                     sessionId,
+                    mode: 'classic',
                     deadlineAt: session.deadlineAt,
                     answeredQuestions,
                     totalQuestions: session.questions.length,
