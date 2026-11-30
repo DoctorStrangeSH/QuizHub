@@ -398,3 +398,24 @@ test('bonus use rejects empty inventory, foreign owners and malformed operation 
     await assert.rejects(service.useBonus({ ...request, operationId: 'x' }), /INVALID_BONUS_OPERATION_ID/);
     assert.equal(store.users.get('player-1').shopInventory.skip, 0);
 });
+
+
+test('Time Trial answer replay preserves the next question deadline after an uncertain response', async () => {
+    const store = makeStore();
+    const service = createModeSessionService({ catalog, store, sessionDurationMs: 60_000 });
+    const started = await service.start({
+        uid: 'player-1', mode: 'time', category: 'science',
+        difficulty: 'easy', count: 2, now: 1000
+    });
+    const request = {
+        uid: 'player-1', sessionId: started.sessionId,
+        questionId: started.question.id, answerIndex: 1, now: 5999
+    };
+    const accepted = await service.answer(request);
+    assert.equal(accepted.questionDeadlineAt, 20_999);
+    const replay = await service.answer(request);
+    assert.equal(replay.replayed, true);
+    assert.equal(replay.questionDeadlineAt, accepted.questionDeadlineAt);
+    assert.equal(replay.nextQuestion.id, accepted.nextQuestion.id);
+    assert.equal(replay.progress.answeredQuestions, 1);
+});
