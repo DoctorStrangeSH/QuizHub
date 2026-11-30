@@ -53,7 +53,14 @@ export function createModeSessionController({ client, invoke, random = Math.rand
             return null;
         }
         const canonical = requireQuestion(question);
-        canonicalIndexes = shuffledIndexes(canonical.options.length, random);
+        const answerIndexes = canonical.answerIndexes ?? canonical.options.map((_, index) => index);
+        if (!Array.isArray(answerIndexes) || answerIndexes.length !== canonical.options.length ||
+            answerIndexes.some(index => !Number.isSafeInteger(index) || index < 0) ||
+            new Set(answerIndexes).size !== answerIndexes.length) {
+            throw new Error('INVALID_SERVER_QUESTION');
+        }
+        canonicalIndexes = shuffledIndexes(canonical.options.length, random)
+            .map(index => answerIndexes[index]);
         return {
             id: canonical.id,
             category: canonical.category,
@@ -137,6 +144,45 @@ export function createModeSessionController({ client, invoke, random = Math.rand
                     if (!response.nextQuestion) throw new Error('INVALID_SERVER_RESPONSE');
                     acceptQuestion(response.nextQuestion);
                     state.status = 'in_progress';
+                }
+                return { response, state: snapshot() };
+            } catch (error) {
+                state.status = 'in_progress';
+                throw error;
+            }
+        },
+
+        async useBonus({ effect, operationId, language = 'ru' }) {
+            if (state.status !== 'in_progress' || !state.question) throw new Error('NO_ACTIVE_QUESTION');
+            if (typeof transport.useBonus !== 'function') throw new Error('BONUS_TRANSPORT_UNAVAILABLE');
+            state.status = 'using_bonus';
+            try {
+                const response = await transport.useBonus({
+                    sessionId: state.sessionId,
+                    questionId: state.question.id,
+                    effect,
+                    operationId,
+                    language
+                });
+                if (!response || typeof response !== 'object') throw new Error('INVALID_SERVER_RESPONSE');
+                state.result = response;
+                if (response.progress) state.progress = response.progress;
+                state.questionDeadlineAt = response.questionDeadlineAt ?? state.questionDeadlineAt;
+                if (effect === 'fifty') {
+                    if (!response.question) throw new Error('INVALID_SERVER_RESPONSE');
+                    acceptQuestion(response.question);
+                    state.status = 'in_progress';
+                } else {
+                    state.answeredQuestions = Math.min(state.totalQuestions,
+                        response.progress?.answeredQuestions ?? state.answeredQuestions + 1);
+                    if (response.finished) {
+                        state.status = 'ready_to_claim';
+                        acceptQuestion(null);
+                    } else {
+                        if (!response.nextQuestion) throw new Error('INVALID_SERVER_RESPONSE');
+                        acceptQuestion(response.nextQuestion);
+                        state.status = 'in_progress';
+                    }
                 }
                 return { response, state: snapshot() };
             } catch (error) {
