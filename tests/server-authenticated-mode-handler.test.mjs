@@ -52,7 +52,7 @@ test('claim operation delegates to atomic server reward service only', async () 
         setSession: async () => {}
     }) };
     const service = {
-        start: async () => ({}), answer: async () => ({}), resume: async () => ({})
+        start: async () => ({}), answer: async () => ({}), resume: async () => ({}), useBonus: async () => ({})
     };
     // Exercise the actual reward path in the companion claim tests; this test
     // verifies that the boundary does not forward client-owned identity fields.
