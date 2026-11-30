@@ -344,19 +344,21 @@ test('Survival skip is excluded from life loss and reward-claim integrity checks
         uid: 'player', mode: 'survival', category: 'science',
         difficulty: 'easy', count: 3, now: 1000
     });
+    const first = await service.answer({
+        uid: 'player', sessionId: started.sessionId,
+        questionId: started.question.id, answerIndex: 1, now: 1400
+    });
     const skipped = await service.useBonus({
-        uid: 'player', sessionId: started.sessionId, questionId: started.question.id,
+        uid: 'player', sessionId: started.sessionId, questionId: first.nextQuestion.id,
         effect: 'skip', operationId: 'claim-skip-operation-01', now: 1500
     });
     assert.equal(skipped.progress.lives, 3);
-    let question = skipped.nextQuestion;
-    for (const now of [2000, 2500]) {
-        const answer = await service.answer({
-            uid: 'player', sessionId: started.sessionId,
-            questionId: question.id, answerIndex: 1, now
-        });
-        question = answer.nextQuestion;
-    }
+    assert.equal(skipped.progress.currentStreak, 1);
+    const last = await service.answer({
+        uid: 'player', sessionId: started.sessionId,
+        questionId: skipped.nextQuestion.id, answerIndex: 1, now: 2500
+    });
+    assert.equal(last.progress.currentStreak, 2);
     const receipt = await claimModeSessionReward({
         store, uid: 'player', sessionId: started.sessionId, at: 3000
     });
