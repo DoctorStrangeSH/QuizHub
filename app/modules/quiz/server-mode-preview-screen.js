@@ -223,7 +223,7 @@ export async function renderServerModePreview(settings) {
     });
     controller = createModeSessionController({ client });
     try {
-        sessionStorageAdapter = createModeSessionStorage(window.sessionStorage);
+        sessionStorageAdapter = createModeSessionStorage(window.localStorage, window.sessionStorage);
         const previousSessionId = sessionStorageAdapter.read(mode);
         let state = null;
         if (previousSessionId) {
