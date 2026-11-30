@@ -230,8 +230,13 @@ test('controller reuses the same bonus operation ID after an uncertain network f
             useBonus: async payload => {
                 operationIds.push(payload.operationId);
                 attempts++;
-                if (attempts === 1) throw new Error('NETWORK_TIMEOUT');
+                if (attempts === 1) {
+                    // The server commits Skip and deducts the item, but the
+                    // response is lost before the browser receives it.
+                    throw new Error('NETWORK_TIMEOUT');
+                }
                 return {
+                    replayed: true,
                     effect: 'skip', skipped: true, inventoryCount: 0, finished: true,
                     progress: { answeredQuestions: 1, totalQuestions: 1, score: 0, lives: 3, currentStreak: 0, bestStreak: 0 },
                     nextQuestion: null
@@ -244,6 +249,9 @@ test('controller reuses the same bonus operation ID after an uncertain network f
     await assert.rejects(controller.useBonus({ effect: 'skip' }), /NETWORK_TIMEOUT/);
     const completed = await controller.useBonus({ effect: 'skip' });
     assert.equal(completed.state.status, 'ready_to_claim');
+    assert.equal(completed.response.replayed, true);
+    assert.equal(completed.state.answeredQuestions, 1);
+    assert.equal(completed.state.consumables.skip, 0);
     assert.equal(operationIds.length, 2);
     assert.equal(operationIds[0], operationIds[1]);
 });
@@ -302,4 +310,55 @@ test('controller reconciles server progress when the first accepted answer respo
     assert.equal(retried.state.progress.score, 10);
     assert.equal(retried.state.question.id, 'question-answer-retry-next');
     assert.deepEqual(requests[0], requests[1]);
+});
+
+
+test('controller restores the same 50/50 option set after the accepted bonus response is lost', async () => {
+    const operationIds = [];
+    let attempts = 0;
+    const controller = createModeSessionController({
+        random: sequenceRandom([0, 0, 0, 0]),
+        client: {
+            start: async () => ({
+                sessionId: 'session-fifty-retry-123456',
+                mode: 'duel',
+                deadlineAt: 9000,
+                totalQuestions: 2,
+                consumables: { skip: 0, fifty: 1 },
+                question: { id: 'question-fifty-retry-123456', question: 'Q?', options: ['A', 'B', 'C', 'D'] }
+            }),
+            useBonus: async payload => {
+                operationIds.push(payload.operationId);
+                attempts++;
+                if (attempts === 1) {
+                    // Simulate server-side filtering and inventory deduction,
+                    // followed by a lost network response.
+                    throw new Error('NETWORK_TIMEOUT');
+                }
+                return {
+                    replayed: true,
+                    effect: 'fifty',
+                    inventoryCount: 0,
+                    question: {
+                        id: 'question-fifty-retry-123456',
+                        question: 'Q?',
+                        options: ['C', 'D'],
+                        answerIndexes: [2, 3]
+                    }
+                };
+            },
+            answer: async payload => ({ correct: payload.answerIndex === 2, finished: false,
+                nextQuestion: { id: 'next-question', question: 'Next?', options: ['X', 'Y'] } }),
+            resume: async () => ({}),
+            claim: async () => ({})
+        }
+    });
+    await controller.start({ mode: 'duel', count: 2 });
+    await assert.rejects(controller.useBonus({ effect: 'fifty' }), /NETWORK_TIMEOUT/);
+    const retried = await controller.useBonus({ effect: 'fifty' });
+    assert.equal(retried.response.replayed, true);
+    assert.equal(retried.state.consumables.fifty, 0);
+    assert.equal(retried.state.question.id, 'question-fifty-retry-123456');
+    assert.deepEqual(new Set(retried.state.question.options), new Set(['C', 'D']));
+    assert.deepEqual(operationIds, [operationIds[0], operationIds[0]]);
 });
