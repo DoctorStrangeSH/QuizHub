@@ -388,3 +388,26 @@ test('Classic bonus rejects empty inventory and conflicting operation replay', a
     }), /BONUS_NOT_OWNED/);
     assert.equal(store.users.get('user-1').shopInventory.skip, 0);
 });
+
+
+test('simultaneous identical Classic bonus requests deduct inventory exactly once', async () => {
+    const store = makeStore();
+    store.users.get('user-1').shopInventory = { skip: 1 };
+    const quiz = createQuizService({ catalog, store });
+    const started = await quiz.start({
+        uid: 'user-1', mode: 'classic', category: 'science',
+        difficulty: 'easy', count: 2, now: 1000
+    });
+    const request = {
+        uid: 'user-1', sessionId: started.sessionId, questionId: started.question.id,
+        effect: 'skip', operationId: 'classic-parallel-skip-01', now: 1500
+    };
+    const [first, retry] = await Promise.all([
+        quiz.useBonus(request), quiz.useBonus(request)
+    ]);
+    assert.deepEqual([first.replayed, retry.replayed].sort(), [false, true]);
+    assert.equal(first.inventoryCount, 0);
+    assert.equal(retry.inventoryCount, 0);
+    assert.equal(store.users.get('user-1').shopInventory.skip, 0);
+    assert.equal(store.sessions.get(started.sessionId).answers.length, 1);
+});
