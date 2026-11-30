@@ -17,6 +17,15 @@ function currentIndex(state) {
     return state.mode === 'duel' ? state.roundsPlayed : state.answeredQuestions;
 }
 
+function publicConsumables(user) {
+    const inventory = user?.shopInventory && typeof user.shopInventory === 'object' &&
+        !Array.isArray(user.shopInventory) ? user.shopInventory : {};
+    return Object.fromEntries(['skip', 'fifty'].map(effect => {
+        const count = inventory[effect] ?? 0;
+        return [effect, Number.isSafeInteger(count) && count >= 0 ? count : 0];
+    }));
+}
+
 function publicProgress(state) {
     if (state.mode === 'survival') {
         return {
@@ -112,9 +121,11 @@ export function createModeSessionService({
                 questionDeadlineAt: questionDeadline(modeState, now, deadlineAt),
                 finalized: false
             };
-            await store.runTransaction(async tx => {
+            const consumables = await store.runTransaction(async tx => {
                 if (await tx.getSession(id)) throw new Error('SESSION_ID_COLLISION');
+                const user = await tx.getUser(uid);
                 await tx.setSession(id, session);
+                return publicConsumables(user);
             });
             return {
                 sessionId: id,
@@ -123,6 +134,7 @@ export function createModeSessionService({
                 questionDeadlineAt: session.questionDeadlineAt,
                 totalQuestions: selected.length,
                 progress: publicProgress(modeState),
+                consumables,
                 question: publicQuestion(selected[0], language)
             };
         },
@@ -145,6 +157,7 @@ export function createModeSessionService({
                 const finished = index >= session.questions.length ||
                     (session.domainMode === 'survival' && session.modeState.lives <= 0);
                 const expired = now >= session.deadlineAt;
+                const user = await tx.getUser(uid);
                 const question = !finished && !expired
                     ? publicNext(catalog, session.questions[index], language)
                     : null;
@@ -155,6 +168,7 @@ export function createModeSessionService({
                     answeredQuestions: index,
                     totalQuestions: session.questions.length,
                     progress: publicProgress(session.modeState),
+                    consumables: publicConsumables(user),
                     deadlineAt: session.deadlineAt,
                     questionDeadlineAt: session.questionDeadlineAt,
                     question: question && publicNext(
