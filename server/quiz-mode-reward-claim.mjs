@@ -82,7 +82,9 @@ function validateModeState(state, session) {
                 }
                 score += points;
                 correctAnswers += Number(answer.correct);
-                currentStreak = answer.correct ? currentStreak + 1 : 0;
+                currentStreak = answer.skipped
+                    ? currentStreak
+                    : answer.correct ? currentStreak + 1 : 0;
                 if (answer.skipped) skippedAnswers++;
                 bestStreak = Math.max(bestStreak, currentStreak);
             } else {
