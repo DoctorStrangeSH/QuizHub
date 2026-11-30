@@ -330,6 +330,7 @@ export function createModeSessionService({
                     };
                 } else {
                     const previousLives = session.modeState.lives;
+                    const previousStreak = session.modeState.currentStreak;
                     const incorrectIndex = canonical.correctIndex === 0 ? 1 : 0;
                     const aiRandomValue = session.domainMode === 'duel' ? random() : undefined;
                     const applied = applyCanonicalModeAnswer({
@@ -344,7 +345,7 @@ export function createModeSessionService({
                     session.modeState = applied.state;
                     if (session.domainMode === 'survival') {
                         session.modeState.lives = previousLives;
-                        session.modeState.currentStreak = 0;
+                        session.modeState.currentStreak = previousStreak;
                         const last = session.modeState.answerLog.at(-1);
                         last.skipped = true;
                     } else if (session.domainMode === 'timetrial') {
