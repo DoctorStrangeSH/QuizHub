@@ -335,3 +335,33 @@ test('mode reward claims preserve unverified legacy levels', async () => {
     assert.equal(db.records.get('users/player').level, 77);
     assert.equal(Object.hasOwn(db.records.get('achievementFacts/player'), 'baselineTrusted'), false);
 });
+
+
+test('Survival skip is excluded from life loss and reward-claim integrity checks', async () => {
+    const { db, store, service } = setup();
+    const started = await service.start({
+        uid: 'player', mode: 'survival', category: 'science',
+        difficulty: 'easy', count: 3, now: 1000
+    });
+    const skipped = await service.useBonus({
+        uid: 'player', sessionId: started.sessionId, questionId: started.question.id,
+        effect: 'skip', operationId: 'claim-skip-operation-01', now: 1500
+    });
+    assert.equal(skipped.progress.lives, 3);
+    let question = skipped.nextQuestion;
+    for (const now of [2000, 2500]) {
+        const answer = await service.answer({
+            uid: 'player', sessionId: started.sessionId,
+            questionId: question.id, answerIndex: 1, now
+        });
+        question = answer.nextQuestion;
+    }
+    const receipt = await claimModeSessionReward({
+        store, uid: 'player', sessionId: started.sessionId, at: 3000
+    });
+    assert.equal(receipt.answeredQuestions, 3);
+    assert.equal(receipt.correctAnswers, 2);
+    assert.equal(receipt.livesRemaining, 3);
+    assert.equal(receipt.bestStreak, 2);
+    assert.equal(db.records.get('users/player').shopInventory.skip, 0);
+});
