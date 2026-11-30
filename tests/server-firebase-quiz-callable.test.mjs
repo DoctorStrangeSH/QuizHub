@@ -52,7 +52,7 @@ test('end-to-end transport and authenticated boundary use only server identity a
         await assert.rejects(call(request('complete', { sessionId: 's1', [field]: 9000 })),
             error => error.code === 'invalid-argument');
     }
-    assert.equal(seen.length, 4);
+    assert.equal(seen.length, 5);
 });
 
 test('maps known failures without exposing internal details', async () => {
