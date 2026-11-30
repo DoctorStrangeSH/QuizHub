@@ -141,6 +141,15 @@ test('Auth + Functions + Firestore: Duel, Survival and Time Trial use trusted se
                 });
                 assert.equal(replay.status, 200, JSON.stringify(replay.body));
                 assert.equal(replay.body.result.replayed, true);
+                const resumedAfterFifty = await invoke(alice, 'resume', {
+                    sessionId: started.sessionId, language: 'en'
+                });
+                assert.equal(resumedAfterFifty.status, 200, JSON.stringify(resumedAfterFifty.body));
+                assert.equal(resumedAfterFifty.body.result.status, 'in_progress');
+                assert.equal(resumedAfterFifty.body.result.question.id, question.id);
+                assert.equal(resumedAfterFifty.body.result.question.options.length, 2);
+                assert.deepEqual(resumedAfterFifty.body.result.question.answerIndexes, bonus.question.answerIndexes);
+                assert.equal(resumedAfterFifty.body.result.consumables.fifty, 0);
                 question = bonus.question;
                 canonicalAnswerIndex = bonus.question.answerIndexes[0];
             }
@@ -167,6 +176,15 @@ test('Auth + Functions + Firestore: Duel, Survival and Time Trial use trusted se
                 assert.equal(replay.status, 200, JSON.stringify(replay.body));
                 assert.equal(replay.body.result.replayed, true);
                 assert.equal(replay.body.result.progress.answeredQuestions, 1);
+                const resumedAfterSkip = await invoke(alice, 'resume', {
+                    sessionId: started.sessionId, language: 'en'
+                });
+                assert.equal(resumedAfterSkip.status, 200, JSON.stringify(resumedAfterSkip.body));
+                assert.equal(resumedAfterSkip.body.result.status, 'in_progress');
+                assert.equal(resumedAfterSkip.body.result.question.id, skipped.body.result.nextQuestion.id);
+                assert.equal(resumedAfterSkip.body.result.progress.answeredQuestions, 1);
+                assert.equal(resumedAfterSkip.body.result.progress.lives, 3);
+                assert.equal(resumedAfterSkip.body.result.consumables.skip, 0);
                 question = skipped.body.result.nextQuestion;
                 firstAnswerIndex = 1;
             }
