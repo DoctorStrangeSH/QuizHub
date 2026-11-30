@@ -43,7 +43,8 @@ export function createModeSessionController({ client, invoke, random = Math.rand
         question: null,
         result: null,
         receipt: null,
-        progress: null
+        progress: null,
+        consumables: { skip: 0, fifty: 0 }
     };
     let canonicalIndexes = [];
 
@@ -71,9 +72,10 @@ export function createModeSessionController({ client, invoke, random = Math.rand
     }
 
     function snapshot() {
-        return { ...state, question: state.question && {
+        return { ...state, consumables: { ...state.consumables }, question: state.question && {
             ...state.question,
-            options: [...state.question.options]
+            options: [...state.question.options],
+            ...(state.question.answerIndexes ? { answerIndexes: [...state.question.answerIndexes] } : {})
         }};
     }
 
@@ -107,7 +109,8 @@ export function createModeSessionController({ client, invoke, random = Math.rand
                     question: null,
                     result: null,
                     receipt: null,
-                    progress: started.progress ?? null
+                    progress: started.progress ?? null,
+                    consumables: { skip: 0, fifty: 0, ...(started.consumables || {}) }
                 };
                 acceptQuestion(started.question);
                 return snapshot();
@@ -167,6 +170,7 @@ export function createModeSessionController({ client, invoke, random = Math.rand
                 if (!response || typeof response !== 'object') throw new Error('INVALID_SERVER_RESPONSE');
                 state.result = response;
                 if (response.progress) state.progress = response.progress;
+                state.consumables = { ...state.consumables, [effect]: response.inventoryCount };
                 state.questionDeadlineAt = response.questionDeadlineAt ?? state.questionDeadlineAt;
                 if (effect === 'fifty') {
                     if (!response.question) throw new Error('INVALID_SERVER_RESPONSE');
@@ -206,7 +210,8 @@ export function createModeSessionController({ client, invoke, random = Math.rand
                     question: null,
                     result: resumed.result ?? null,
                     receipt: resumed.receipt ?? null,
-                    progress: resumed.progress ?? null
+                    progress: resumed.progress ?? null,
+                    consumables: { skip: 0, fifty: 0, ...(resumed.consumables || {}) }
                 };
                 if (resumed.status === 'in_progress') acceptQuestion(resumed.question);
                 else canonicalIndexes = [];
