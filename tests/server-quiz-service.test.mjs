@@ -411,3 +411,23 @@ test('simultaneous identical Classic bonus requests deduct inventory exactly onc
     assert.equal(store.users.get('user-1').shopInventory.skip, 0);
     assert.equal(store.sessions.get(started.sessionId).answers.length, 1);
 });
+
+
+test('Classic bonus rejects malformed operation identifiers before touching inventory', async () => {
+    const store = makeStore();
+    store.users.get('user-1').shopInventory = { skip: 1 };
+    const quiz = createQuizService({ catalog, store });
+    const started = await quiz.start({
+        uid: 'user-1', mode: 'classic', category: 'science',
+        difficulty: 'easy', count: 1, now: 1000
+    });
+    for (const operationId of ['', 'short', 'bad operation id', 'x'.repeat(129)]) {
+        await assert.rejects(quiz.useBonus({
+            uid: 'user-1', sessionId: started.sessionId,
+            questionId: started.question.id, effect: 'skip',
+            operationId, now: 1500
+        }), /INVALID_BONUS_OPERATION_ID/);
+    }
+    assert.equal(store.users.get('user-1').shopInventory.skip, 1);
+    assert.equal(store.sessions.get(started.sessionId).answers.length, 0);
+});
