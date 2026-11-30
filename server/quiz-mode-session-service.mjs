@@ -282,6 +282,10 @@ export function createModeSessionService({
                 if (now >= stored.deadlineAt) throw new Error('SESSION_EXPIRED');
 
                 const index = currentIndex(stored.modeState);
+                if (index >= stored.questions.length ||
+                    (stored.domainMode === 'survival' && stored.modeState.lives <= 0)) {
+                    throw new Error('MODE_FINISHED');
+                }
                 const canonical = stored.questions[index];
                 if (!canonical || canonical.id !== questionId) throw new Error('OUT_OF_ORDER');
                 if (stored.acceptedAnswers.some(answer => answer.questionId === questionId)) {
