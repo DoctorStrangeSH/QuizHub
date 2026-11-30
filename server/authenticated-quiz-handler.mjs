@@ -23,6 +23,7 @@ function requirePayload(data) {
 const allowed = {
     start: ['mode', 'category', 'difficulty', 'count', 'language'],
     answer: ['sessionId', 'questionId', 'answerIndex', 'language'],
+    useBonus: ['sessionId', 'questionId', 'effect', 'operationId', 'language'],
     resume: ['sessionId', 'language'],
     complete: ['sessionId']
 };
@@ -41,7 +42,7 @@ function validatedData(operation, data) {
 }
 
 export function createAuthenticatedQuizHandler(service) {
-    if (!service || ['start', 'answer', 'resume', 'complete'].some(
+    if (!service || ['start', 'answer', 'resume', 'complete', 'useBonus'].some(
         operation => typeof service[operation] !== 'function'
     )) throw new Error('INVALID_SERVICE_CONFIGURATION');
 
