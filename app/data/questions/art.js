@@ -6,7 +6,9 @@ const artQuestions = {
             optionsRU: ['Ван Гог', 'Леонардо да Винчи', 'Пикассо', 'Рембрандт'],
             optionsEN: ['Van Gogh', 'Leonardo da Vinci', 'Picasso', 'Rembrandt'],
             correctIndex: 1,
-            points: 10
+            points: 10,
+            explanationRU: "«Мона Лиза» — портрет Леонардо да Винчи; художник использовал мягкие переходы от света к тени.",
+            explanationEN: "The Mona Lisa is a portrait by Leonardo da Vinci, who used soft transitions between light and shadow."
         },
         {
             questionRU: 'Какой цвет получается при смешивании синего и жёлтого?',
@@ -14,7 +16,9 @@ const artQuestions = {
             optionsRU: ['Фиолетовый', 'Зелёный', 'Оранжевый', 'Коричневый'],
             optionsEN: ['Purple', 'Green', 'Orange', 'Brown'],
             correctIndex: 1,
-            points: 10
+            points: 10,
+            explanationRU: "При смешивании обычных синих и жёлтых красок получается оттенок зелёного. Это правило про пигменты, а не про цветной свет.",
+            explanationEN: "Mixing ordinary blue and yellow paints makes a shade of green. This applies to pigments, not to colored light."
         },
         {
             questionRU: 'Как называется искусство складывания бумаги в Японии?',
@@ -22,7 +26,9 @@ const artQuestions = {
             optionsRU: ['Икебана', 'Оригами', 'Каллиграфия', 'Бонсай'],
             optionsEN: ['Ikebana', 'Origami', 'Calligraphy', 'Bonsai'],
             correctIndex: 1,
-            points: 10
+            points: 10,
+            explanationRU: "В оригами фигурку формируют сгибами бумаги; традиционный пример — бумажный журавлик.",
+            explanationEN: "Origami shapes paper using folds; the paper crane is a traditional example."
         },
         {
             "questionRU": "Как называется живопись красками на водной основе по бумаге?",
@@ -100,7 +106,9 @@ const artQuestions = {
             optionsRU: ['Кубизм', 'Пуантилизм', 'Сюрреализм', 'Импрессионизм'],
             optionsEN: ['Cubism', 'Pointillism', 'Surrealism', 'Impressionism'],
             correctIndex: 1,
-            points: 20
+            points: 20,
+            explanationRU: "Пуантилизм строит изображение из отдельных точек цвета. Один из известных представителей — Жорж Сёра.",
+            explanationEN: "Pointillism builds images out of separate dots of color. Georges Seurat was a prominent practitioner."
         },
         {
             questionRU: 'В каком музее находится "Мона Лиза"?',
@@ -108,7 +116,9 @@ const artQuestions = {
             optionsRU: ['Эрмитаж', 'Лувр', 'Метрополитен', 'Прадо'],
             optionsEN: ['Hermitage', 'Louvre', 'Metropolitan', 'Prado'],
             correctIndex: 1,
-            points: 20
+            points: 20,
+            explanationRU: "«Мона Лиза» выставлена в Лувре в Париже, в зале Государств.",
+            explanationEN: "The Mona Lisa is on display in the Louvre in Paris, in the Salle des États."
         },
         {
             "questionRU": "К какому направлению относится Клод Моне?",
@@ -178,7 +188,9 @@ const artQuestions = {
             optionsRU: ['Ван Гог и Гоген', 'Пикассо и Брак', 'Дали и Магритт', 'Моне и Ренуар'],
             optionsEN: ['Van Gogh and Gauguin', 'Picasso and Braque', 'Dali and Magritte', 'Monet and Renoir'],
             correctIndex: 1,
-            points: 30
+            points: 30,
+            explanationRU: "Пабло Пикассо и Жорж Брак вместе развивали ранний кубизм, показывая предметы с нескольких точек зрения.",
+            explanationEN: "Pablo Picasso and Georges Braque developed early Cubism together, showing subjects from multiple viewpoints."
         },
         {
             questionRU: 'Как называется техника живописи по сырой штукатурке?',
@@ -186,7 +198,9 @@ const artQuestions = {
             optionsRU: ['Темпера', 'Фреска', 'Акварель', 'Гуашь'],
             optionsEN: ['Tempera', 'Fresco', 'Watercolor', 'Gouache'],
             correctIndex: 1,
-            points: 30
+            points: 30,
+            explanationRU: "При настоящей фреске пигмент наносят на свежую влажную штукатурку, с которой он связывается по мере высыхания.",
+            explanationEN: "In true fresco, pigment goes onto fresh wet plaster and bonds with it as it sets."
         },
         {
             "questionRU": "Какой художник создал работу «Постоянство памяти» с мягкими часами?",

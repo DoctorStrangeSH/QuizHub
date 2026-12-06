@@ -6,7 +6,9 @@ const spaceQuestions = {
             optionsRU: ['Юпитер', 'Сатурн', 'Уран', 'Нептун'],
             optionsEN: ['Jupiter', 'Saturn', 'Uranus', 'Neptune'],
             correctIndex: 1,
-            points: 10
+            points: 10,
+            explanationRU: "Кольца есть у всех планет-гигантов, но яркая система колец Сатурна особенно заметна.",
+            explanationEN: "All giant planets have rings, but Saturn’s bright ring system is especially conspicuous."
         },
         {
             questionRU: 'Как называется наша галактика?',
@@ -14,7 +16,9 @@ const spaceQuestions = {
             optionsRU: ['Андромеда', 'Млечный Путь', 'Туманность', 'Солнечная'],
             optionsEN: ['Andromeda', 'Milky Way', 'Nebula', 'Solar'],
             correctIndex: 1,
-            points: 10
+            points: 10,
+            explanationRU: "Солнечная система находится в Млечном Пути; Андромеда — соседняя галактика.",
+            explanationEN: "The Solar System is in the Milky Way; Andromeda is a neighboring galaxy."
         },
         {
             questionRU: 'Какая планета красная?',
@@ -22,7 +26,9 @@ const spaceQuestions = {
             optionsRU: ['Венера', 'Марс', 'Юпитер', 'Меркурий'],
             optionsEN: ['Venus', 'Mars', 'Jupiter', 'Mercury'],
             correctIndex: 1,
-            points: 10
+            points: 10,
+            explanationRU: "Железосодержащие оксиды в пыли и породах придают поверхности Марса рыжий цвет.",
+            explanationEN: "Iron oxides in Martian dust and rocks give the surface its rusty color."
         },
         {
             "questionRU": "Как называется звезда в центре нашей Солнечной системы?",
@@ -102,7 +108,9 @@ const spaceQuestions = {
             optionsRU: ['Пустое пространство', 'Область с огромной гравитацией', 'Тёмная планета', 'Тип звезды'],
             optionsEN: ['Empty space', 'Region with enormous gravity', 'Dark planet', 'Type of star'],
             correctIndex: 1,
-            points: 20
+            points: 20,
+            explanationRU: "За горизонтом событий даже свет не может уйти наружу. Сам горизонт определяет границу чёрной дыры.",
+            explanationEN: "Beyond the event horizon even light cannot escape to the outside; the horizon defines the black hole’s boundary."
         },
         {
             questionRU: 'Какая планета самая большая?',
@@ -110,7 +118,9 @@ const spaceQuestions = {
             optionsRU: ['Сатурн', 'Юпитер', 'Уран', 'Нептун'],
             optionsEN: ['Saturn', 'Jupiter', 'Uranus', 'Neptune'],
             correctIndex: 1,
-            points: 20
+            points: 20,
+            explanationRU: "Юпитер — крупнейшая планета Солнечной системы по диаметру и массе.",
+            explanationEN: "Jupiter is the largest planet in the Solar System by diameter and by mass."
         },
         {
             "questionRU": "На какой планете находится вулкан Олимп?",
@@ -180,7 +190,9 @@ const spaceQuestions = {
             optionsRU: ['Единица времени', 'Расстояние, которое свет проходит за год', 'Скорость света', 'Яркость звезды'],
             optionsEN: ['Unit of time', 'Distance light travels in a year', 'Speed of light', 'Star brightness'],
             correctIndex: 1,
-            points: 30
+            points: 30,
+            explanationRU: "Световой год — единица расстояния, а не времени: около 9,46 триллиона километров.",
+            explanationEN: "A light-year is a unit of distance, not time: about 9.46 trillion kilometers."
         },
         {
             questionRU: 'Какая температура на поверхности Солнца (примерно)?',
@@ -188,7 +200,9 @@ const spaceQuestions = {
             optionsRU: ['1000°C', '5500°C', '10000°C', '50000°C'],
             optionsEN: ['1000°C', '5500°C', '10000°C', '50000°C'],
             correctIndex: 1,
-            points: 30
+            points: 30,
+            explanationRU: "Приблизительно 5500 °C — температура фотосферы, видимого слоя Солнца, а не его ядра.",
+            explanationEN: "About 5,500 °C is the temperature of the photosphere, the Sun’s visible layer, not its core."
         },
         {
             questionRU: 'Что находится в центре Млечного Пути?',
@@ -196,7 +210,9 @@ const spaceQuestions = {
             optionsRU: ['Огромная звезда', 'Сверхмассивная чёрная дыра', 'Пустота', 'Скопление планет'],
             optionsEN: ['Huge star', 'Supermassive black hole', 'Void', 'Cluster of planets'],
             correctIndex: 1,
-            points: 30
+            points: 30,
+            explanationRU: "Сверхмассивная чёрная дыра в центре Млечного Пути называется Стрелец A*.",
+            explanationEN: "The supermassive black hole at the center of the Milky Way is called Sagittarius A*."
         },
         {
             "questionRU": "Какой космический телескоп работает в основном в инфракрасном диапазоне и назван в честь Джеймса Уэбба?",

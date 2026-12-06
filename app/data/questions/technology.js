@@ -8,7 +8,9 @@ const technologyQuestions = {
             optionsRU: ['Windows', 'macOS', 'Linux', 'Android'],
             optionsEN: ['Windows', 'macOS', 'Linux', 'Android'],
             correctIndex: 1,
-            points: 10
+            points: 10,
+            explanationRU: "macOS — система для компьютеров Mac; iOS предназначена для iPhone.",
+            explanationEN: "macOS is the operating system for Macs; iOS runs on iPhones."
         },
         {
             questionRU: 'Что означает аббревиатура "URL"?',
@@ -16,7 +18,9 @@ const technologyQuestions = {
             optionsRU: ['Uniform Resource Locator', 'United Road Link', 'User Request Line', 'Unique Reading List'],
             optionsEN: ['Uniform Resource Locator', 'United Road Link', 'User Request Line', 'Unique Reading List'],
             correctIndex: 0,
-            points: 10
+            points: 10,
+            explanationRU: "URL указывает, где расположен ресурс и как к нему обратиться, например через HTTPS.",
+            explanationEN: "A URL tells you where a resource is located and how to access it, for example via HTTPS."
         },
         {
             "questionRU": "Что означает сокращение Wi-Fi в бытовом употреблении?",
@@ -86,7 +90,9 @@ const technologyQuestions = {
             optionsRU: ['1996', '1998', '2000', '2002'],
             optionsEN: ['1996', '1998', '2000', '2002'],
             correctIndex: 1,
-            points: 20
+            points: 20,
+            explanationRU: "Ларри Пейдж и Сергей Брин основали компанию Google в 1998 году после работы над поиском в Стэнфорде.",
+            explanationEN: "Larry Page and Sergey Brin founded Google in 1998 after working on search at Stanford."
         },
         {
             questionRU: 'Что такое "облачные вычисления"?',
@@ -94,7 +100,9 @@ const technologyQuestions = {
             optionsRU: ['Работа на метеостанции', 'Хранение и обработка данных через интернет', 'Создание искусственного интеллекта', 'Разработка игр'],
             optionsEN: ['Working at a weather station', 'Storing and processing data via the internet', 'Creating artificial intelligence', 'Game development'],
             correctIndex: 1,
-            points: 20
+            points: 20,
+            explanationRU: "Пользователь получает вычислительные ресурсы по сети вместо того, чтобы всё хранить и обрабатывать на одном своём устройстве.",
+            explanationEN: "Users access computing resources over a network instead of doing all storage and processing on their own device."
         },
         {
             "questionRU": "Для чего обычно применяется система контроля версий Git?",

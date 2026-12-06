@@ -8,7 +8,9 @@ const foodQuestions = {
             optionsRU: ['Манго', 'Дуриан', 'Личи', 'Питайя'],
             optionsEN: ['Mango', 'Durian', 'Lychee', 'Pitaya'],
             correctIndex: 1,
-            points: 10
+            points: 10,
+            explanationRU: "Такое прозвище часто относится к дуриану, плоду с шипастой кожурой и сильным запахом.",
+            explanationEN: "The nickname commonly refers to durian, a fruit with a spiky rind and a strong smell."
         },
         {
             questionRU: 'Из какой страны пицца?',
@@ -16,7 +18,9 @@ const foodQuestions = {
             optionsRU: ['Франция', 'Италия', 'Греция', 'Испания'],
             optionsEN: ['France', 'Italy', 'Greece', 'Spain'],
             correctIndex: 1,
-            points: 10
+            points: 10,
+            explanationRU: "Современную пиццу связывают прежде всего с Неаполем на юге Италии.",
+            explanationEN: "Modern pizza is associated above all with Naples in southern Italy."
         },
         {
             questionRU: 'Какой овощ на 96% состоит из воды?',
@@ -50,7 +54,9 @@ const foodQuestions = {
             optionsRU: ['Итальянская паста', 'Испанское блюдо из риса', 'Французский суп', 'Мексиканские лепёшки'],
             optionsEN: ['Italian pasta', 'Spanish rice dish', 'French soup', 'Mexican tortillas'],
             correctIndex: 1,
-            points: 20
+            points: 20,
+            explanationRU: "Паэлью обычно готовят в широкой неглубокой сковороде; у блюда валенсийские корни.",
+            explanationEN: "Paella is usually cooked in a wide, shallow pan and has its roots in Valencia."
         }
     ],
     hard: [
