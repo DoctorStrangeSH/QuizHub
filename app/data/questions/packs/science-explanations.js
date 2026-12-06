@@ -1,5 +1,8 @@
+import { physicsChemistryExplanations } from './science-physics-chemistry-explanations.js';
+
 // Keys are the original English prompts. Each entry also pins the expected answer.
 export const scienceExplanations = Object.freeze({
+    ...physicsChemistryExplanations,
     "What does a thermometer measure?": ["Temperature","Термометр показывает температуру. Например, жидкостный термометр использует расширение жидкости при нагревании.","A thermometer measures temperature. A liquid thermometer, for instance, uses the expansion of a liquid as it warms."],
     "How many bones are in the adult human body?": ["206","В типичном взрослом скелете считают 206 костей. У отдельных людей число может немного отличаться.","A typical adult skeleton is counted as having 206 bones, though the number may vary slightly between individuals."],
     "What is the name of Earth's satellite?": ["Moon","Луна обращается вокруг Земли и является её постоянным естественным спутником.","The Moon orbits Earth and is its permanent natural satellite."],

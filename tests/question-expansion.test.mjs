@@ -121,7 +121,7 @@ test('science explanations preserve legacy question identity and are attached to
         }
     }
     assert.equal(applied.size, Object.keys(scienceExplanations).length);
-    assert.ok(applied.size >= 74);
+    assert.ok(applied.size >= 148);
 });
 
 test('editorial replacements are active but superseded IDs are only available for stored sessions', async () => {
