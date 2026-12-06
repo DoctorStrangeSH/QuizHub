@@ -116,6 +116,8 @@ jobs:
         run: node --experimental-default-type=module --test tests/public-profile-backfill.test.mjs
       - name: Validate quiz questions
         run: node --experimental-default-type=module scripts/validate-questions.mjs
+      - name: Test question expansion across tiers
+        run: node --experimental-default-type=module --test tests/question-expansion.test.mjs
       - name: Test quiz rewards
         run: node --experimental-default-type=module --test tests/quiz-rewards.test.mjs
       - name: Test deterministic daily challenge selection

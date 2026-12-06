@@ -1,3 +1,5 @@
+import expansion from './packs/movies.js';
+
 const moviesQuestions = {
     easy: [
         {
@@ -55,4 +57,8 @@ const moviesQuestions = {
     ]
 };
 
-export default moviesQuestions;
+export default {
+    easy: [...moviesQuestions.easy, ...expansion.easy],
+    medium: [...moviesQuestions.medium, ...expansion.medium],
+    hard: [...moviesQuestions.hard, ...expansion.hard],
+};

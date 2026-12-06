@@ -1,3 +1,5 @@
+import expansion from './packs/animals.js';
+
 const animalsQuestions = {
     easy: [
         {
@@ -77,4 +79,8 @@ const animalsQuestions = {
     ]
 };
 
-export default animalsQuestions;
+export default {
+    easy: [...animalsQuestions.easy, ...expansion.easy],
+    medium: [...animalsQuestions.medium, ...expansion.medium],
+    hard: [...animalsQuestions.hard, ...expansion.hard],
+};

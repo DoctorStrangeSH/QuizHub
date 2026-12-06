@@ -1,3 +1,5 @@
+import expansion from './packs/food.js';
+
 const foodQuestions = {
     easy: [
         {
@@ -71,4 +73,8 @@ const foodQuestions = {
     ]
 };
 
-export default foodQuestions;
+export default {
+    easy: [...foodQuestions.easy, ...expansion.easy],
+    medium: [...foodQuestions.medium, ...expansion.medium],
+    hard: [...foodQuestions.hard, ...expansion.hard],
+};

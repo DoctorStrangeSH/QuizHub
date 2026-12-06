@@ -1,3 +1,5 @@
+import expansion from './packs/sports.js';
+
 const sportsQuestions = {
     easy: [
         {
@@ -55,4 +57,8 @@ const sportsQuestions = {
     ]
 };
 
-export default sportsQuestions;
+export default {
+    easy: [...sportsQuestions.easy, ...expansion.easy],
+    medium: [...sportsQuestions.medium, ...expansion.medium],
+    hard: [...sportsQuestions.hard, ...expansion.hard],
+};

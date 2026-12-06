@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#141222">
+  <title>QuizHub · Зал загадок</title>
+  <link rel="stylesheet" href="./media-round.css">
+  <script type="module" src="./media-round.js"></script>
+</head>
+<body>
+  <main class="hall">
+    <header class="masthead">
+      <a href="../" class="brand">QuizHub</a>
+      <button id="language" type="button" lang="en" aria-label="Switch to English">EN</button>
+    </header>
+    <section class="intro">
+      <div id="kicker" class="kicker">ПРОБНЫЙ РАУНД</div>
+      <h1 id="title">Зал загадок</h1>
+      <p id="subtitle">Рисунки, мелодии и кино. Без таймера, аккаунта и рейтинга.</p>
+    </section>
+    <section class="round" aria-labelledby="prompt">
+      <div class="topline">
+        <p id="counter"></p>
+        <p id="cue"></p>
+      </div>
+      <progress id="progress" value="0" max="9" aria-label="Прогресс раунда"></progress>
+      <h2 tabindex="-1" id="prompt"></h2>
+      <div id="media"></div>
+      <div class="options" id="options"></div>
+      <p id="result" role="status" aria-live="polite"></p>
+      <button type="button" id="next" hidden></button>
+    </section>
+  </main>
+</body>
+</html>
