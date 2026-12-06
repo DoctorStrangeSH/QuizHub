@@ -43,3 +43,37 @@ test('the first expansion is balanced, bilingual and has explanations and distin
     assert.equal(ru.size,108);
     assert.equal(en.size,108);
 });
+
+const second = {
+    technology: [5,5,4], it: [3,3,3], literature: [3,3,2]
+};
+
+test('technology, IT and literature each gain eight distinct bilingual questions per level', () => {
+    const catalog=buildQuestionCatalog(bank);
+    const newPrompts={RU: new Set(), EN: new Set()};
+    for(const [category,baseline] of Object.entries(second)) {
+        for(const [i,level] of difficulties.entries()) {
+            const questions=bank[category][level];
+            assert.equal(questions.length,baseline[i]+8);
+            const added=questions.slice(baseline[i]);
+            for(const q of added) {
+                for(const locale of ['RU','EN']) {
+                    const text=clean(q['question'+locale]);
+                    assert.ok(!newPrompts[locale].has(text),text);
+                    newPrompts[locale].add(text);
+                    assert.equal(questions.filter(other=>clean(other['question'+locale])===text).length,1,text);
+                    assert.equal(new Set(q['options'+locale].map(clean)).size,4);
+                    assert.ok(q['explanation'+locale]?.trim().length>12);
+                }
+                assert.equal(q.points,[10,20,30][i]);
+                assert.ok(q.correctIndex>=0 && q.correctIndex<4);
+            }
+            const selected=selectQuestions(catalog,{category,difficulty:level,count:10});
+            assert.equal(selected.length,10);
+            assert.equal(new Set(selected.map(q=>q.id)).size,10);
+            assert.ok(selected.every(q=>q.category===category&&q.difficulty===level));
+        }
+    }
+    assert.equal(newPrompts.RU.size,72);
+    assert.equal(newPrompts.EN.size,72);
+});

@@ -1,3 +1,5 @@
+import expansion from './packs/technology.js';
+
 const technologyQuestions = {
     easy: [
         {
@@ -227,4 +229,8 @@ const technologyQuestions = {
     ]
 };
 
-export default technologyQuestions;
+export default {
+    easy: [...technologyQuestions.easy, ...expansion.easy],
+    medium: [...technologyQuestions.medium, ...expansion.medium],
+    hard: [...technologyQuestions.hard, ...expansion.hard],
+};

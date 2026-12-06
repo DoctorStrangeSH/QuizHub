@@ -1,3 +1,5 @@
+import expansion from './packs/it.js';
+
 const itQuestions = {
     easy: [
         {
@@ -79,4 +81,8 @@ const itQuestions = {
     ]
 };
 
-export default itQuestions;
+export default {
+    easy: [...itQuestions.easy, ...expansion.easy],
+    medium: [...itQuestions.medium, ...expansion.medium],
+    hard: [...itQuestions.hard, ...expansion.hard],
+};

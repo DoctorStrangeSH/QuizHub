@@ -1,3 +1,5 @@
+import expansion from './packs/literature.js';
+
 const literatureQuestions = {
     easy: [
         {
@@ -71,4 +73,8 @@ const literatureQuestions = {
     ]
 };
 
-export default literatureQuestions;
+export default {
+    easy: [...literatureQuestions.easy, ...expansion.easy],
+    medium: [...literatureQuestions.medium, ...expansion.medium],
+    hard: [...literatureQuestions.hard, ...expansion.hard],
+};
