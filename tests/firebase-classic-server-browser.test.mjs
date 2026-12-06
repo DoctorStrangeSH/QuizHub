@@ -91,6 +91,22 @@ test('authenticated browser completes Classic through trusted server session and
         assert.equal(result.profileAfter.quizzesCompleted, (result.profileBefore.quizzesCompleted || 0) + 1);
         assert.equal(result.profileAfter.coins, result.profileBefore.coins + result.firstReceipt.coins);
         assert.equal(result.profileAfter.experience, result.profileBefore.experience + result.firstReceipt.xp);
+        await page.reload();
+        await page.locator('.play-btn').waitFor({ timeout: 30000 });
+        const persisted = await page.evaluate(async () => {
+            const { auth, db, doc, getDoc } = await import('./app/firebase-config.js');
+            const uid = auth.currentUser.uid;
+            const data = (await getDoc(doc(db, 'users', uid))).data();
+            return { uid, completed: data.quizzesCompleted, xp: data.experience, coins: data.coins };
+        });
+        assert.deepEqual(persisted, {
+            uid: result.uid,
+            completed: result.profileAfter.quizzesCompleted,
+            xp: result.profileAfter.experience,
+            coins: result.profileAfter.coins
+        }, 'Same account and rewards survive a fresh page load');
+        assert.equal(await page.locator('.stat-mini-value').first().innerText(),
+            String(persisted.completed), 'The refreshed lobby displays the saved quiz count');
         assert.deepEqual(errors, [], 'No uncaught browser exceptions');
         await context.close();
     } finally {

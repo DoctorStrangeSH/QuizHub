@@ -33,7 +33,7 @@ test('guest authentication screen uses the QuizHub brand in both languages', () 
   const russian = JSON.parse(readFileSync(new URL('../app/locales/ru.json', import.meta.url), 'utf8'));
   const english = JSON.parse(readFileSync(new URL('../app/locales/en.json', import.meta.url), 'utf8'));
 
-  assert.match(auth, /class="auth-logo-image" src="\.\/app\/assets\/quizhub-mark\.svg"/);
+  assert.match(auth, /class="auth-logo-image" src="\.\/app\/assets\/art\/quizhub-compass\.png"/);
   assert.equal(russian.auth.title, 'QuizHub');
   assert.equal(english.auth.title, 'QuizHub');
   assert.doesNotMatch(russian.auth.subtitle, /Quiz Empire/i);

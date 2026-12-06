@@ -33,6 +33,18 @@ try {
       await logo.waitFor({ state: 'visible', timeout: 15000 });
       const logoLoaded = await logo.evaluate(image => image.complete && image.naturalWidth > 0);
       if (!logoLoaded) throw new Error('QuizHub auth logo did not load');
+      const artwork = page.locator('.auth-foyer-image');
+      await artwork.waitFor({ state: 'visible', timeout: 15000 });
+      const raster = await artwork.evaluate(async (image) => {
+        await image.decode();
+        return image.naturalWidth;
+      });
+      if (raster !== 960) throw new Error('QuizHub foyer raster did not load at its intended resolution');
+      const form = page.locator('#auth-form');
+      await form.getByLabel(/пароль|password/i).focus();
+      if (!(await form.getByLabel(/пароль|password/i).evaluate(el => el === document.activeElement))) {
+        throw new Error('Auth form lost keyboard focus with foyer artwork');
+      }
       const metrics = await page.evaluate(() => {
         const bg = getComputedStyle(document.body).backgroundColor;
         const hasOverflow = document.documentElement.scrollWidth > window.innerWidth + 2;
