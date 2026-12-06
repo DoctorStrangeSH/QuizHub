@@ -27,8 +27,19 @@ try {
         assert.equal(await player.evaluate(a=>a.paused && !a.autoplay),true);
         await page.locator('#media summary').click();
         assert.match(await page.locator('details[open] p').innerText(),/Бетховена/);
-        await player.evaluate(async audio=>{ await audio.play(); });
+        await page.getByRole('button',{name:'Слушать фрагмент'}).click();
         await page.waitForFunction(()=>document.querySelector('audio').currentTime>0.04);
+        assert.ok(await player.evaluate(a=>a.duration>=9));
+        await page.getByRole('slider',{name:'Позиция в записи'}).focus();
+        await page.keyboard.press('End');
+        await page.waitForFunction(()=>document.querySelector('audio').currentTime>=8);
+        await page.screenshot({path:output+'/media-audio-'+width+'.png'});
+        await page.getByRole('button',{name:'Слушать фрагмент'}).click();
+        await page.waitForFunction(()=>!document.querySelector('audio').paused);
+        await page.getByRole('button',{name:'Пауза'}).click();
+        assert.equal(await player.evaluate(a=>a.paused),true);
+        await page.getByRole('button',{name:'Слушать фрагмент'}).click();
+        await page.waitForFunction(()=>!document.querySelector('audio').paused);
         await page.evaluate(()=>window.previousAudio=document.querySelector('audio'));
         await page.getByRole('button',{name:'Switch to English'}).click();
         assert.equal(await page.evaluate(()=>window.previousAudio.paused),true);
@@ -37,12 +48,12 @@ try {
         await page.locator('#next').click();
         assert.match(await page.locator('#cue').innerText(),/FILM CLUE/);
         for(let i=2;i<9;i++){
-            const item=page.locator('#media img, #media audio');
+            const item=page.locator('#media .media-frame img, #media audio');
             if(await item.evaluate(el=>el.tagName==='IMG')){
                 assert.ok(await item.evaluate(async img=>{await img.decode();return img.naturalWidth>0}));
             }else{
                 assert.equal(await item.evaluate(a=>a.paused),true);
-                assert.ok(await item.evaluate(async a=>{await a.play();a.pause();return a.duration>2}));
+                assert.ok(await item.evaluate(async a=>{await a.play();a.pause();return a.duration>=9}));
             }
             // One deliberately wrong answer checks the cumulative result.
             await page.locator('#options [data-choice="'+(i===2?1:0)+'"]').click();

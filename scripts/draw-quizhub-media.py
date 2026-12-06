@@ -79,3 +79,33 @@ d.polygon([(176,237),(216,214),(278,209),(319,174),(391,174),(430,213),(461,223)
 d.polygon([(307,207),(332,183),(384,183),(411,208)],fill='#302748')
 for x in (245,400): d.ellipse((x-20,229,x+20,269),fill='#312338',outline='#d6a5a4',width=3)
 save(im,'clock-and-car')
+
+# Cover for the player, with original record grooves and a paper sleeve.
+im,d=art(81)
+d.rounded_rectangle((123,44,522,277),radius=17,fill='#221c35',outline='#b78086',width=2)
+d.rounded_rectangle((132,53,513,270),radius=12,outline='#685273',width=2)
+r=random.Random(826)
+for _ in range(2250):
+    xx=r.randrange(140,506); yy=r.randrange(57,266)
+    d.point((xx,yy),fill=r.choice(['#241d37','#2a213f','#312541','#3a2a46']))
+d.polygon([(143,246),(315,56),(508,59),(331,268)],fill='#502e55')
+d.polygon([(162,266),(357,56),(372,56),(180,266)],fill='#9d576f')
+d.polygon([(196,266),(380,56),(401,56),(217,266)],fill='#d68886')
+d.polygon([(93,261),(113,247),(113,200),(93,213)],fill='#d49883')
+for n in range(3):
+    for k in range(7):
+        line(d,[(151+15*k,85+9*n),(158+15*k,85+9*n)],'#af7b86',2)
+d.ellipse((236,47,479,290),fill='#080a15',outline='#c78f8e',width=3)
+for i in range(44,118,4):
+    box=(357-i,169-i,357+i,169+i)
+    d.ellipse(box,outline=('#28243c' if i%12 else '#504158'),width=1)
+    d.arc(box,215+(i%7),253+(i%12),fill='#966876',width=2)
+    d.arc(box,47+(i%7),77+(i%6),fill='#654961',width=1)
+d.ellipse((320,132,394,206),fill='#d88c86',outline='#fac4a0',width=2)
+d.ellipse((330,142,384,196),outline='#a65d72',width=1)
+d.ellipse((352,164,362,174),fill='#211831')
+for a in (0,1.57,3.14,4.71):
+    diamond(d,round(357+23*math.cos(a)),round(169+23*math.sin(a)),4,'#ffe0ae')
+for x,y,rr in [(192,113,9),(469,97,5),(219,204,7),(460,223,14),(496,173,8)]:
+    diamond(d,x,y,rr,'#efc097')
+save(im,'record-sleeve')

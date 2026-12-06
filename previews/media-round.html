@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#141222">
+  <meta name="theme-color" content="#11101d">
   <title>QuizHub · Зал загадок</title>
   <link rel="stylesheet" href="./media-round.css">
   <script type="module" src="./media-round.js"></script>
@@ -11,7 +11,7 @@
 <body>
   <main class="hall">
     <header class="masthead">
-      <a href="../" class="brand">QuizHub</a>
+      <a href="../" class="brand"><span class="stamp" aria-hidden="true">✦</span> QuizHub</a>
       <button id="language" type="button" lang="en" aria-label="Switch to English">EN</button>
     </header>
     <section class="intro">
@@ -21,15 +21,19 @@
     </section>
     <section class="round" aria-labelledby="prompt">
       <div class="topline">
-        <p id="counter"></p>
         <p id="cue"></p>
+        <progress id="progress" value="0" max="9" aria-label="Прогресс раунда"></progress>
+        <p id="counter"></p>
       </div>
-      <progress id="progress" value="0" max="9" aria-label="Прогресс раунда"></progress>
-      <h2 tabindex="-1" id="prompt"></h2>
-      <div id="media"></div>
-      <div class="options" id="options"></div>
-      <p id="result" role="status" aria-live="polite"></p>
-      <button type="button" id="next" hidden></button>
+      <div class="stage">
+        <div id="media"></div>
+        <div class="questions">
+          <h2 tabindex="-1" id="prompt"></h2>
+          <div class="options" id="options"></div>
+          <p id="result" role="status" aria-live="polite"></p>
+          <button type="button" id="next" hidden></button>
+        </div>
+      </div>
     </section>
   </main>
 </body>

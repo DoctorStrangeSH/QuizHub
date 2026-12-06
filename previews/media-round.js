@@ -4,7 +4,7 @@ const names = {
     ru: {
         title: 'Зал загадок', kicker: 'ПРОБНЫЙ РАУНД', subtitle: 'Рисунки, мелодии и кино. Без таймера, аккаунта и рейтинга.',
         image: 'ПО РИСУНКУ', audio: 'ПО МЕЛОДИИ', film: 'ПО КИНОПОДСКАЗКЕ', hint: 'Текстовая подсказка',
-        progress: 'Прогресс раунда', audioLabel: 'Музыкальный фрагмент', next: 'Дальше', finish: 'Показать итог',
+        progress: 'Прогресс раунда', audioLabel: 'Музыкальный фрагмент', play: 'Слушать фрагмент', pause: 'Пауза', seek: 'Позиция в записи', next: 'Дальше', finish: 'Показать итог',
         right: 'Верно!', wrong: 'Почти. Правильный ответ:', retry: 'Сыграть ещё раз', result: 'Раунд завершён',
         language: 'Switch to English', error: 'Медиа не загрузилось. Используй текстовую подсказку.',
         score: (n,t) => 'Верных ответов: '+n+' из '+t
@@ -12,7 +12,7 @@ const names = {
     en: {
         title: 'Hall of clues', kicker: 'PREVIEW ROUND', subtitle: 'Pictures, tunes and films. No timer, account or leaderboard.',
         image: 'PICTURE CLUE', audio: 'MUSIC CLUE', film: 'FILM CLUE', hint: 'Text clue',
-        progress: 'Round progress', audioLabel: 'Music clip', next: 'Next', finish: 'See result',
+        progress: 'Round progress', audioLabel: 'Music clip', play: 'Play clip', pause: 'Pause', seek: 'Playback position', next: 'Next', finish: 'See result',
         right: 'Correct!', wrong: 'Not quite. The answer is:', retry: 'Play again', result: 'Round complete',
         language: 'Переключить на русский', error: 'Media failed to load. Use the text clue.',
         score: (n,t) => n+' correct out of '+t
@@ -34,35 +34,98 @@ function stopMedia() {
     $('media').querySelector('audio')?.pause();
     $('media').replaceChildren();
 }
+const formatTime = seconds => {
+    const n=Number.isFinite(seconds) ? Math.max(0,Math.floor(seconds)) : 0;
+    return Math.floor(n/60)+':'+String(n%60).padStart(2,'0');
+};
+function recordPlayer(audio,t,onError) {
+    const panel=document.createElement('div');
+    panel.className='record-player';
+    const cover=document.createElement('img');
+    cover.src=new URL('./media/record-sleeve.webp',import.meta.url).href;
+    cover.alt='';
+    cover.width=640;
+    cover.height=320;
+    const transport=document.createElement('div');
+    transport.className='transport';
+    const play=document.createElement('button');
+    play.type='button';
+    play.className='play';
+    const seek=document.createElement('input');
+    seek.type='range';
+    seek.min='0';
+    seek.max='0';
+    seek.step='.1';
+    seek.disabled=true;
+    seek.setAttribute('aria-label',t.seek);
+    const time=document.createElement('span');
+    time.className='time';
+    time.setAttribute('aria-hidden','true');
+    const sync=() => {
+        play.textContent=audio.paused?'▶':'Ⅱ';
+        play.setAttribute('aria-label',audio.paused?t.play:t.pause);
+        if(Number.isFinite(audio.duration)){
+            seek.max=String(audio.duration);
+            seek.disabled=false;
+        }
+        seek.value=String(audio.currentTime);
+        seek.setAttribute('aria-valuetext',formatTime(audio.currentTime)+' / '+formatTime(audio.duration));
+        time.textContent=formatTime(audio.currentTime)+' / '+formatTime(audio.duration);
+    };
+    for(const event of ['loadedmetadata','timeupdate','play','pause','ended']) audio.addEventListener(event,sync);
+    play.addEventListener('click',async()=>{
+        if (!audio.paused){audio.pause();return;}
+        if (audio.ended) audio.currentTime=0;
+        try { await audio.play(); }
+        catch(error) {
+            if(error?.name==='AbortError'||!audio.isConnected) return;
+            onError();
+        }
+    });
+    seek.addEventListener('input',()=>{
+        if(Number.isFinite(audio.duration)) audio.currentTime=Number(seek.value);
+        sync();
+    });
+    transport.append(play,seek,time);
+    panel.append(cover,transport,audio);
+    sync();
+    return panel;
+}
 function renderMedia(q,t) {
     stopMedia();
     const isAudio = q.kind === 'audio';
     const item = document.createElement(isAudio ? 'audio' : 'img');
     item.src = new URL('./media/' + q.file, import.meta.url).href;
-    if (isAudio) {
-        item.controls = true;
-        item.preload = 'none';
-        item.setAttribute('aria-label', t.audioLabel);
-    } else {
-        item.alt = localized(q.hint);
-        item.width = 640;
-        item.height = 320;
-    }
     const detail = document.createElement('details');
     const summary = document.createElement('summary');
     const hint = document.createElement('p');
     summary.textContent = t.hint;
     hint.textContent = localized(q.hint);
     detail.append(summary,hint);
-    item.addEventListener('error', () => {
-        item.remove();
+    let visual;
+    const loadFailure=() => {
+        if(!visual?.isConnected) return;
+        visual.remove();
         detail.open = true;
         const warning = document.createElement('p');
         warning.textContent = t.error;
         warning.setAttribute('role','status');
         detail.before(warning);
-    }, { once:true });
-    $('media').append(item,detail);
+    };
+    if (isAudio) {
+        item.preload = 'none';
+        item.hidden=true;
+        visual=recordPlayer(item,t,loadFailure);
+    } else {
+        item.alt = localized(q.hint);
+        item.width = 640;
+        item.height = 320;
+        visual=document.createElement('div');
+        visual.className='media-frame';
+        visual.append(item);
+    }
+    item.addEventListener('error',loadFailure,{once:true});
+    $('media').append(visual,detail);
 }
 function showFeedback(q,t) {
     const correct = picked === 0;
@@ -91,6 +154,7 @@ function render(focus = false) {
     $('result').textContent='';
     $('next').hidden = true;
     const q=clues[index];
+    document.querySelector('.round').dataset.kind=q?.kind||'complete';
     if (!q) {
         stopMedia();
         $('cue').textContent='';
@@ -102,10 +166,14 @@ function render(focus = false) {
         $('cue').textContent=t[q.kind];
         $('prompt').textContent=localized(q.prompt);
         renderMedia(q,t);
-        for (const i of optionOrder) {
+        for (const [slot,i] of optionOrder.entries()) {
             const button=document.createElement('button');
             button.type='button';
-            button.textContent=localized(q.options[i]);
+            const letter=document.createElement('span');
+            letter.className='letter';
+            letter.setAttribute('aria-hidden','true');
+            letter.textContent=String.fromCharCode(65+slot);
+            button.append(letter,document.createTextNode(localized(q.options[i])));
             button.dataset.choice=i;
             button.addEventListener('click',()=>{
                 if (picked!==null) return;
