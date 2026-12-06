@@ -99,3 +99,37 @@ ID, порядок и ключи. Тест проверяет, что поясн
 [NASA: Луна](https://science.nasa.gov/moon/facts/),
 [NOAA: геоид](https://www.ngs.l.noaa.gov/docs/datums.html),
 [NOAA: глубина океана](https://oceanexplorer.noaa.gov/ocean-fact/ocean-depth/).
+
+## Финальный проход: весь банк 1.0
+
+Обработаны все 367 остававшихся вопросов «Науки»: добавлены 199 новых пар
+пояснений без изменения ключей, 168 вопросов переписаны вместе с пояснениями.
+Исправлены устаревшие счётчики, сравнения без явной шкалы, неточные термины
+и вопросы с несколькими подходящими ответами. Например, вместо переменного
+числа обнаруженных экзопланет теперь спрашиваем, как работает транзитный метод.
+Дата и условия важны для заданий с числами, а не только для объяснений.
+
+У всех 945 активных вопросов в 14 категориях теперь есть пояснения на обоих
+языках. Сегодняшний пакет не меняет объём банка. Все 214 прежних версий
+доступны начатым раундам и не участвуют в новых выборках. Это проверка
+контента, не разрешение на развёртывание: см. [статус выпуска](RELEASE_READINESS_V1.md).
+
+Опорные источники для финального прохода:
+
+- [Международная система единиц (BIPM)](https://www.bipm.org/en/publications/si-brochure),
+  [NIST: двоичные приставки](https://pml.nist.gov/cuu/Units/binary.html),
+  [NIST: атомные массы и изотопный состав](https://physics.nist.gov/cgi-bin/Compositions/stand_alone.pl?ver=html).
+- [NASA: транзит](https://science.nasa.gov/exoplanets/whats-a-transit/),
+  [NASA: COBE и спектр реликтового излучения](https://science.nasa.gov/mission/cobe/science/),
+  [NASA: Эрида](https://science.nasa.gov/dwarf-planets/eris/),
+  [NASA: Уран](https://science.nasa.gov/uranus/facts/),
+  [CERN: Стандартная модель](https://home.cern/science/physics/standard-model/),
+  [CERN: кварк-глюонная плазма](https://home.cern/science/physics/heavy-ions-and-quark-gluon-plasma/).
+- [NGA: модель WGS 84](https://earth-info.nga.mil/index.php?action=wgs84&dir=wgs84),
+  [NOAA: солёность океана](https://oceanservice.noaa.gov/facts/whysalty.html),
+  [NOAA Fisheries: синий кит](https://www.fisheries.noaa.gov/species/blue-whale).
+- [Архив Ньютона: рассказ о яблоке](https://www.newton.ac.uk/about/art-artefacts/apple-tree/),
+  [Устав и история ООН](https://www.un.org/en/about-us/history-of-the-un).
+- [NIDDK: работа почек](https://www.niddk.nih.gov/health-information/kidney-disease/kidneys-how-they-work),
+  [NHGRI: гены и число белок-кодирующих генов](https://www.genome.gov/genetics-glossary/Gene),
+  [NCBI: варианты генетического кода](https://trace.ncbi.nlm.nih.gov/datasets/docs/v2/data-processing/taxonomy-processing/genetic-codes/).

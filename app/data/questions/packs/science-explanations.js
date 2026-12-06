@@ -1,3 +1,4 @@
+import { finalScienceExplanations } from './science-final-editorial.js';
 import { physicsChemistryExplanations } from './science-physics-chemistry-explanations.js';
 import { earthSpaceExplanations } from './science-earth-space-explanations.js';
 
@@ -5,6 +6,7 @@ import { earthSpaceExplanations } from './science-earth-space-explanations.js';
 export const scienceExplanations = Object.freeze({
     ...physicsChemistryExplanations,
     ...earthSpaceExplanations,
+    ...finalScienceExplanations,
     "What does a thermometer measure?": ["Temperature","Термометр показывает температуру. Например, жидкостный термометр использует расширение жидкости при нагревании.","A thermometer measures temperature. A liquid thermometer, for instance, uses the expansion of a liquid as it warms."],
     "How many bones are in the adult human body?": ["206","В типичном взрослом скелете считают 206 костей. У отдельных людей число может немного отличаться.","A typical adult skeleton is counted as having 206 bones, though the number may vary slightly between individuals."],
     "What is the name of Earth's satellite?": ["Moon","Луна обращается вокруг Земли и является её постоянным естественным спутником.","The Moon orbits Earth and is its permanent natural satellite."],

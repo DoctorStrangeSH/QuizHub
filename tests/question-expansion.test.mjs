@@ -122,7 +122,7 @@ test('science explanations preserve legacy question identity and are attached to
         }
     }
     assert.equal(applied.size, Object.keys(scienceExplanations).length);
-    assert.ok(applied.size >= 196);
+    assert.ok(applied.size >= 395);
 });
 
 test('editorial replacements are active but superseded IDs are only available for stored sessions', async () => {
@@ -133,7 +133,7 @@ test('editorial replacements are active but superseded IDs are only available fo
     const revisionCount = Object.values(editorialRevisions)
         .reduce((count, replacements) => count + Object.keys(replacements).length, 0);
     assert.equal(legacy.size, revisionCount);
-    assert.ok(revisionCount >= 46);
+    assert.ok(revisionCount >= 214);
     for (const [id, q] of legacy) assert.deepEqual(live.get(id), { ...q, retired: true });
     const active = buildQuestionCatalog(bank);
     assert.equal(active.size, 945);
@@ -161,8 +161,23 @@ test('editorial replacements are active but superseded IDs are only available fo
         const date = new Date(Date.UTC(2026,11,6+day)).toISOString().slice(0,10);
         assert.deepEqual(selectServerDailyQuestions(live,date), selectServerDailyQuestions(active,date));
     }
-    assert.ok(Object.entries(bank).filter(([k])=>k!=='science')
-        .every(([,g])=>difficulties.every(l=>g[l].every(q=>q.explanationRU&&q.explanationEN))));
+});
+
+test('all 945 active questions across all 14 categories have both explanations', () => {
+    assert.equal(Object.keys(bank).length, 14);
+    let count = 0;
+    for (const [category, group] of Object.entries(bank)) {
+        for (const level of difficulties) {
+            for (const question of group[level]) {
+                const context = category + '/' + level + ': ' + question.questionEN;
+                for (const field of ['explanationRU', 'explanationEN']) {
+                    assert.ok(typeof question[field] === 'string' && question[field].trim(), field + ' — ' + context);
+                }
+                count++;
+            }
+        }
+    }
+    assert.equal(count, 945);
 });
 
 test('an active Daily attempt resumes a retired question with its original options', async () => {
