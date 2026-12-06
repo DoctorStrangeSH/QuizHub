@@ -63,9 +63,41 @@ try {
         assert.equal(await page.locator('#result').innerText(),'8 correct out of 9');
         await page.getByRole('button',{name:'Play again'}).click();
         assert.equal(await page.locator('#counter').innerText(),'1 / 9');
+        // The hits deck is separate, bilingual and does not play or fetch music.
+        await page.getByRole('button',{name:'English-language hits',exact:true}).click();
+        assert.equal(await page.locator('#counter').innerText(),'1 / 12');
+        assert.equal(await page.locator('#progress').getAttribute('max'),'12');
+        assert.equal(await page.locator('audio').count(),0);
+        await page.getByText('Another clue',{exact:true}).click();
+        await page.locator('details[open] p').getByText(/After Hours/).waitFor();
+        await page.getByRole('button',{name:'Переключить на русский'}).click();
+        assert.equal(await prompt.innerText(),'Что это за песня?');
+        await page.locator('details[open] p').getByText(/After Hours/).waitFor();
+        assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+        await page.screenshot({path:output+'/media-hits-'+width+'.png'});
+        await page.getByRole('button',{name:'Blinding Lights',exact:true}).click();
+        assert.match(await page.locator('#result').innerText(),/The Weeknd/);
+        await page.locator('#next').click();
+        await page.getByRole('button',{name:'Зал загадок',exact:true}).click();
+        assert.equal(await page.locator('#counter').innerText(),'1 / 9');
+        await page.getByRole('button',{name:'Англоязычные хиты',exact:true}).click();
+        assert.equal(await page.locator('#counter').innerText(),'2 / 12');
+        assert.equal(await page.locator('details[open]').count(),0);
+        const titles=new Set(['Blinding Lights']);
+        for(let i=1;i<12;i++){
+            const options=await page.locator('#options button').allTextContents();
+            assert.equal(new Set(options.map(text=>text.slice(1))).size,4);
+            titles.add((await page.locator('#options [data-choice="0"]').textContent()).slice(1));
+            await page.locator('#options [data-choice="'+(i===1?1:0)+'"]').click();
+            await page.locator('#next').click();
+        }
+        assert.equal(titles.size,12);
+        assert.equal(await page.locator('#result').innerText(),'Верных ответов: 11 из 12');
+        await page.getByRole('button',{name:'Сыграть ещё раз'}).click();
+        assert.equal(await page.locator('#counter').innerText(),'1 / 12');
         assert.deepEqual(errors,[]);
         assert.deepEqual(external,[]);
         await page.close();
     }
 } finally { await browser.close(); }
-console.log('Media round passed: 9 clues, RU/EN, desktop and mobile, playable audio, restart, no external requests.');
+console.log('Media round passed: 9 media clues and 12 hit questions, RU/EN, desktop and mobile, playable audio, restart, no external requests.');

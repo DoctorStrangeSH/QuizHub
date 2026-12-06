@@ -1,8 +1,12 @@
-import { clues } from './media-round-data.js';
+import { clues as mixedClues } from './media-round-data.js';
+import { hitClues } from './media-hit-data.js';
 
 const names = {
     ru: {
         title: 'Зал загадок', kicker: 'ПРОБНЫЙ РАУНД', subtitle: 'Рисунки, мелодии и кино. Без таймера, аккаунта и рейтинга.',
+        modes: 'Выбор раунда', mixed: 'Зал загадок', hitMode: 'Англоязычные хиты', hits: 'ПО ПОДСКАЗКЕ',
+        hitTitle: 'Англоязычные хиты', hitSubtitle: '12 песен разных десятилетий. Угадай название по подсказкам, без аудиозаписей.',
+        secondClue: 'Ещё подсказка', hitKicker: 'МУЗЫКАЛЬНЫЙ РАУНД',
         image: 'ПО РИСУНКУ', audio: 'ПО МЕЛОДИИ', film: 'ПО КИНОПОДСКАЗКЕ', hint: 'Текстовая подсказка',
         progress: 'Прогресс раунда', audioLabel: 'Музыкальный фрагмент', play: 'Слушать фрагмент', pause: 'Пауза', seek: 'Позиция в записи', next: 'Дальше', finish: 'Показать итог',
         right: 'Верно!', wrong: 'Почти. Правильный ответ:', retry: 'Сыграть ещё раз', result: 'Раунд завершён',
@@ -11,6 +15,9 @@ const names = {
     },
     en: {
         title: 'Hall of clues', kicker: 'PREVIEW ROUND', subtitle: 'Pictures, tunes and films. No timer, account or leaderboard.',
+        modes: 'Choose a round', mixed: 'Hall of clues', hitMode: 'English-language hits', hits: 'SONG CLUE',
+        hitTitle: 'English-language hits', hitSubtitle: '12 songs across decades. Guess the title from clues, without audio recordings.',
+        secondClue: 'Another clue', hitKicker: 'MUSIC ROUND',
         image: 'PICTURE CLUE', audio: 'MUSIC CLUE', film: 'FILM CLUE', hint: 'Text clue',
         progress: 'Round progress', audioLabel: 'Music clip', play: 'Play clip', pause: 'Pause', seek: 'Playback position', next: 'Next', finish: 'See result',
         right: 'Correct!', wrong: 'Not quite. The answer is:', retry: 'Play again', result: 'Round complete',
@@ -19,15 +26,20 @@ const names = {
     }
 };
 let lang = new URLSearchParams(location.search).get('lang') === 'en' ? 'en' : 'ru';
-let index = 0, points = 0, picked = null, optionOrder = [];
+const decks = { mixed: mixedClues, hits: hitClues };
+const rounds = Object.fromEntries(Object.keys(decks).map(key => [
+    key, { index: 0, points: 0, picked: null, optionOrder: [], revealed: false }
+]));
+let mode = 'mixed';
+let clues = decks[mode], round = rounds[mode];
 const $ = id => document.getElementById(id);
 const fields = ['title', 'kicker', 'subtitle'];
 const localized = data => data[lang === 'ru' ? 0 : 1];
 function newOptions() {
-    optionOrder = [0,1,2,3];
+    round.optionOrder = [0,1,2,3];
     for (let i=3;i>0;i--) {
         const j = Math.floor(Math.random()*(i+1));
-        [optionOrder[i],optionOrder[j]] = [optionOrder[j],optionOrder[i]];
+        [round.optionOrder[i],round.optionOrder[j]] = [round.optionOrder[j],round.optionOrder[i]];
     }
 }
 function stopMedia() {
@@ -91,8 +103,31 @@ function recordPlayer(audio,t,onError) {
     sync();
     return panel;
 }
+function renderHit(q,t) {
+    const card = document.createElement('div');
+    card.className = 'hit-card';
+    const era = document.createElement('span');
+    era.className = 'kicker';
+    era.textContent = q.era;
+    const clue = document.createElement('p');
+    clue.className = 'hit-clue';
+    clue.textContent = localized(q.hint);
+    const details = document.createElement('details');
+    details.open = round.revealed;
+    const summary = document.createElement('summary');
+    summary.textContent = t.secondClue;
+    const extra = document.createElement('p');
+    extra.textContent = localized(q.extra);
+    details.addEventListener('toggle', () => {
+        if (details.isConnected) round.revealed = details.open;
+    });
+    details.append(summary,extra);
+    card.append(era,clue,details);
+    $('media').append(card);
+}
 function renderMedia(q,t) {
     stopMedia();
+    if (q.kind === 'hits') { renderHit(q,t); return; }
     const isAudio = q.kind === 'audio';
     const item = document.createElement(isAudio ? 'audio' : 'img');
     item.src = new URL('./media/' + q.file, import.meta.url).href;
@@ -128,45 +163,55 @@ function renderMedia(q,t) {
     $('media').append(visual,detail);
 }
 function showFeedback(q,t) {
-    const correct = picked === 0;
+    const correct = round.picked === 0;
     for (const button of $('options').children) {
         button.disabled = true;
         if (+button.dataset.choice === 0) button.dataset.correct = '';
-        else if (+button.dataset.choice === picked) button.dataset.wrong = '';
+        else if (+button.dataset.choice === round.picked) button.dataset.wrong = '';
     }
     const lead = correct ? t.right : t.wrong + ' ' + localized(q.options[0]) + '.';
-    $('result').textContent = lead + ' ' + localized(q.note);
+    $('result').textContent = lead + ' ' + (q.artist || localized(q.note));
     $('next').hidden = false;
-    $('next').textContent = index + 1 === clues.length ? t.finish : t.next;
+    $('next').textContent = round.index + 1 === clues.length ? t.finish : t.next;
 }
 function render(focus = false) {
     const t = names[lang];
     document.documentElement.lang = lang;
     document.title = 'QuizHub · '+t.title;
     for (const field of fields) $(field).textContent=t[field];
+    if (mode === 'hits') {
+        $('title').textContent=t.hitTitle;
+        $('kicker').textContent=t.hitKicker;
+        $('subtitle').textContent=t.hitSubtitle;
+    }
+    $('modes').setAttribute('aria-label',t.modes);
+    $('mode-mixed').textContent=t.mixed;
+    $('mode-hits').textContent=t.hitMode;
+    for (const key of Object.keys(decks)) $('mode-'+key).setAttribute('aria-pressed',String(key===mode));
+    $('progress').max=clues.length;
     $('language').textContent=lang==='ru'?'EN':'RU';
     $('language').lang=lang==='ru'?'en':'ru';
     $('language').setAttribute('aria-label',t.language);
     $('progress').setAttribute('aria-label',t.progress);
-    $('progress').value=index + (picked!==null ? 1 : 0);
-    $('counter').textContent=Math.min(index+1,clues.length)+' / '+clues.length;
+    $('progress').value=round.index + (round.picked!==null ? 1 : 0);
+    $('counter').textContent=Math.min(round.index+1,clues.length)+' / '+clues.length;
     $('options').replaceChildren();
     $('result').textContent='';
     $('next').hidden = true;
-    const q=clues[index];
+    const q=clues[round.index];
     document.querySelector('.round').dataset.kind=q?.kind||'complete';
     if (!q) {
         stopMedia();
         $('cue').textContent='';
         $('prompt').textContent=t.result;
-        $('result').textContent=t.score(points,clues.length);
+        $('result').textContent=t.score(round.points,clues.length);
         $('next').textContent=t.retry;
         $('next').hidden=false;
     } else {
         $('cue').textContent=t[q.kind];
         $('prompt').textContent=localized(q.prompt);
         renderMedia(q,t);
-        for (const [slot,i] of optionOrder.entries()) {
+        for (const [slot,i] of round.optionOrder.entries()) {
             const button=document.createElement('button');
             button.type='button';
             const letter=document.createElement('span');
@@ -176,30 +221,39 @@ function render(focus = false) {
             button.append(letter,document.createTextNode(localized(q.options[i])));
             button.dataset.choice=i;
             button.addEventListener('click',()=>{
-                if (picked!==null) return;
-                picked=i;
-                if (i===0) points++;
-                $('progress').value=index+1;
+                if (round.picked!==null) return;
+                round.picked=i;
+                if (i===0) round.points++;
+                $('progress').value=round.index+1;
                 showFeedback(q,t);
                 $('next').focus({preventScroll:true});
             });
             $('options').append(button);
         }
-        if (picked!==null) showFeedback(q,t);
+        if (round.picked!==null) showFeedback(q,t);
     }
     if (focus) $('prompt').focus();
 }
 $('next').addEventListener('click',()=>{
-    if (index < clues.length && picked===null) return;
-    if (index===clues.length) { index=0;points=0; }
-    else index++;
-    picked=null;
+    if (round.index < clues.length && round.picked===null) return;
+    if (round.index===clues.length) { round.index=0;round.points=0; }
+    else round.index++;
+    round.picked=null;
+    round.revealed=false;
     newOptions();
     render(true);
 });
 $('language').addEventListener('click',()=>{
     lang=lang==='ru'?'en':'ru';
     render();
+});
+for (const key of Object.keys(decks)) $('mode-'+key).addEventListener('click', () => {
+    if (key === mode) return;
+    mode = key;
+    clues = decks[key];
+    round = rounds[key];
+    if (!round.optionOrder.length) newOptions();
+    render(true);
 });
 newOptions();
 render();

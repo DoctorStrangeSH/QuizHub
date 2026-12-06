@@ -67,3 +67,20 @@ button:focus-visible, a:focus-visible, summary:focus-visible, input:focus-visibl
     .round { border-radius: 18px; }
     #cue { font-size: .62rem; }
 }
+.modes { display: flex; flex-wrap: wrap; gap: .55rem; margin-block: 0 15px; }
+.modes button { border-radius: 999px; padding-inline: 1.15rem; }
+.modes button[aria-pressed="true"] { background: var(--gold); color: #28182d; border-color: var(--gold); font-weight: 750; }
+.hit-card {
+    display: grid;
+    gap: .65rem;
+    padding: clamp(18px, 4vw, 36px);
+    border: 1px solid #8e575d;
+    border-radius: 17px;
+    background:
+        repeating-linear-gradient(128deg, transparent 0 7px, #f8c39309 8px 9px),
+        linear-gradient(135deg, #442036, #29243b 79%);
+}
+.hit-card .kicker { width: fit-content; padding: 4px 11px; border: 1px solid #a37177; border-radius: 30px; }
+.hit-clue { margin: 0; font: 500 clamp(1.22rem, 3vw, 1.75rem)/1.22 Georgia, serif; text-wrap: pretty; }
+.hit-card details { margin: 0; }
+.intro h1 { overflow-wrap: anywhere; }
