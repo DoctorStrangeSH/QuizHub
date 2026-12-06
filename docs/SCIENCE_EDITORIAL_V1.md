@@ -56,13 +56,29 @@ ID, порядок и ключи. Тест проверяет, что поясн
 [OpenStax: строение атома и изотопы](https://openstax.org/books/chemistry-2e/pages/2-3-atomic-structure-and-symbolism)
 и [ИЮПАК: периодическая таблица](https://iupac.org/what-we-do/periodic-table-of-elements/).
 
-Пока не закрыты редакторской проверкой, например, такие вопросы:
-- Два вопроса о количестве изотопов водорода дают разные ответы. Нужно
-  различить три общеизвестных изотопа и крайне короткоживущие изотопы.
-- Вопросы о плотности элементов должны указывать условия измерения:
-  наиболее близкие значения у осмия и иридия.
-- Вопрос о химическом элементе, который якобы вызывает болезнь Грейвса,
-  нельзя оставлять как причинно-следственное утверждение. Нужна замена.
-- «Сколько атмосфер у Венеры» спрашивает про давление у поверхности,
-  а не про число атмосфер. Вопрос про наличие атмосферы у Меркурия должен
-  учитывать его крайне разреженную экзосферу.
+## Третий проход: исправление фактов и формулировок
+
+Переписаны 17 вопросов с пояснениями RU/EN. Конфликтующие вопросы о числе
+изотопов водорода теперь проверяют состав ядер и знание трёх природных
+изотопов. Неоднозначный рекорд плотности заменён двумя заданиями по таблице
+элементов. Исправлены признаки болезни Грейвса, прямой и чистый выход АТФ,
+радиоактивность висмута, давление планет и экзосфера Меркурия. В заданиях
+про галактики уточнены расстояние до Андромеды, статус Большого Магелланова
+Облака и отсутствие уверенности в будущем столкновении.
+
+В банке по-прежнему 945 игровых вопросов, пояснения есть у 522. Осталось
+423, все в «Науке». Всего 38 прежних версий доступны для возобновления
+начатых раундов, но не выдаются в новые игры.
+
+Источники: [DOE: природные изотопы водорода](https://www.energy.gov/science/ip/articles/creating-atom-thin-filters-separate-smallest-isotopes),
+[NIDDK: болезнь Грейвса](https://www.niddk.nih.gov/health-information/endocrine-diseases/graves-disease),
+[OpenStax: гликолиз](https://openstax.org/books/biology-2e/pages/7-2-glycolysis),
+[OpenStax: цикл Кребса](https://openstax.org/books/biology-2e/pages/7-3-oxidation-of-pyruvate-and-the-citric-acid-cycle),
+[OpenStax: окислительное фосфорилирование](https://openstax.org/books/biology-2e/pages/7-4-oxidative-phosphorylation),
+[NASA: Венера](https://nssdc.gsfc.nasa.gov/planetary/factsheet/venusfact.html),
+[NASA: Меркурий](https://nssdc.gsfc.nasa.gov/planetary/factsheet/mercuryfact.html),
+[NASA: планеты](https://science.nasa.gov/solar-system/planets/),
+[NASA: Андромеда](https://science.nasa.gov/mission/hubble/science/explore-the-night-sky/hubble-messier-catalog/messier-31/),
+[NASA: прогноз столкновения](https://science.nasa.gov/missions/hubble/apocalypse-when-hubble-casts-doubt-on-certainty-of-galactic-collision/),
+[RSC: осмий](https://periodic-table.rsc.org/element/76/osmium) и
+[RSC: висмут](https://periodic-table.rsc.org/element/83/bismuth).

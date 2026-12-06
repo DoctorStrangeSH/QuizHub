@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import bank from '../app/data/questions/index.js';
+import { editorialRevisions } from '../app/data/questions/packs/editorial-revisions.js';
 import { mixedQuestionOrder } from '../app/data/questions/mixed-order.js';
 import { buildQuestionCatalog, selectQuestions } from '../server/question-delivery.mjs';
 
@@ -129,10 +130,27 @@ test('editorial replacements are active but superseded IDs are only available fo
     const { selectServerDailyQuestions } = await import('../server/daily-challenge-service.mjs');
     const legacy = buildQuestionCatalog(retiredQuestionBank);
     const live = buildQuestionCatalog(bank, { retiredBank: retiredQuestionBank });
-    assert.equal(legacy.size, 21);
+    const revisionCount = Object.values(editorialRevisions)
+        .reduce((count, replacements) => count + Object.keys(replacements).length, 0);
+    assert.equal(legacy.size, revisionCount);
+    assert.ok(revisionCount >= 38);
     for (const [id, q] of legacy) assert.deepEqual(live.get(id), { ...q, retired: true });
     const active = buildQuestionCatalog(bank);
     assert.equal(active.size, 945);
+    const retiredByPrompt = new Map([...legacy.values()].map(q => [q.category + ':' + q.questionEN, q]));
+    const activeByPrompt = new Map([...active.values()].map(q => [q.category + ':' + q.questionEN, q]));
+    for (const [category, replacements] of Object.entries(editorialRevisions)) {
+        for (const [original, replacement] of Object.entries(replacements)) {
+            const old = retiredByPrompt.get(category + ':' + original);
+            const next = activeByPrompt.get(category + ':' + replacement.questionEN);
+            assert.ok(old && next, original);
+            assert.notEqual(old.id, next.id, original);
+            assert.equal(old.difficulty, next.difficulty, original);
+            assert.equal(old.points, next.points, original);
+            assert.equal(next.correctIndex, replacement.correctIndex, original);
+            assert.ok(replacement.explanationRU && replacement.explanationEN, original);
+        }
+    }
     for (const [category, group] of Object.entries(bank)) {
         for (const level of difficulties) {
             const batch = selectQuestions(live, { category, difficulty:level, count:Math.min(100,group[level].length) });
