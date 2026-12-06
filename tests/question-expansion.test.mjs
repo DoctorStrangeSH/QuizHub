@@ -97,3 +97,28 @@ test('browser mixed rotation exhausts small pools without changing input or losi
     assert.deepEqual(input.map(q=>q.id),[0,1,2,3,4,5]);
     assert.deepEqual(mixedQuestionOrder([]),[]);
 });
+
+test('science explanations preserve legacy question identity and are attached to audited answers', async () => {
+    const { default: original } = await import('../app/data/questions/science-bank.js');
+    const { scienceExplanations } = await import('../app/data/questions/packs/science-explanations.js');
+    const applied = new Set();
+    for (const level of difficulties) {
+        assert.equal(bank.science[level].length, original[level].length);
+        for (const [index, question] of bank.science[level].entries()) {
+            const old = original[level][index];
+            if (!Object.hasOwn(scienceExplanations, question.questionEN)) {
+                assert.deepEqual(question, old);
+                continue;
+            }
+            const [answer, explanationRU, explanationEN] = scienceExplanations[question.questionEN];
+            assert.equal(answer, old.optionsEN[old.correctIndex]);
+            assert.ok(!old.explanationRU && !old.explanationEN);
+            assert.deepEqual(question, { ...old, explanationRU, explanationEN });
+            assert.ok(!applied.has(question.questionEN));
+            assert.ok(explanationRU.trim().length > 12 && explanationEN.trim().length > 12);
+            applied.add(question.questionEN);
+        }
+    }
+    assert.equal(applied.size, Object.keys(scienceExplanations).length);
+    assert.ok(applied.size >= 74);
+});
