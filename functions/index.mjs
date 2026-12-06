@@ -1,7 +1,7 @@
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { getApps, initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
-import questionBank from '../app/data/questions/index.js';
+import questionBank, { retiredQuestionBank } from '../app/data/questions/index.js';
 import { buildQuestionCatalog } from '../server/question-delivery.mjs';
 import { createServerDailyChallenge } from '../server/daily-challenge-service.mjs';
 import { createAuthenticatedDailyChallengeHandler } from '../server/authenticated-daily-challenge-handler.mjs';
@@ -43,7 +43,7 @@ import { createFirestoreChatUnreadCountCallable } from '../server/chat-unread-co
 
 if (!getApps().length) initializeApp();
 const store = createDailyFirestoreStore(getFirestore());
-const catalog = buildQuestionCatalog(questionBank);
+const catalog = buildQuestionCatalog(questionBank, { retiredBank: retiredQuestionBank });
 const handle = createAuthenticatedDailyChallengeHandler(
     createServerDailyChallenge({ catalog, store })
 );

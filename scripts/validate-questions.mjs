@@ -1,5 +1,4 @@
-import { pathToFileURL } from 'node:url';
-import { resolve } from 'node:path';
+import questionBank from '../app/data/questions/index.js';
 
 const categories = [
   'science', 'history', 'sports', 'movies', 'gaming', 'geography', 'technology',
@@ -18,14 +17,7 @@ const normalized = value => typeof value === 'string'
   : '';
 
 for (const category of categories) {
-  const modulePath = resolve('app', 'data', 'questions', `${category}.js`);
-  let bank;
-  try {
-    ({ default: bank } = await import(pathToFileURL(modulePath).href));
-  } catch (error) {
-    errors.push(`${category}: cannot import questions (${error.message})`);
-    continue;
-  }
+  const bank = questionBank[category];
 
   for (const difficulty of difficulties) {
     const questions = bank?.[difficulty];
