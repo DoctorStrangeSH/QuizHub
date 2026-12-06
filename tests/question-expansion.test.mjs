@@ -122,7 +122,7 @@ test('science explanations preserve legacy question identity and are attached to
         }
     }
     assert.equal(applied.size, Object.keys(scienceExplanations).length);
-    assert.ok(applied.size >= 148);
+    assert.ok(applied.size >= 196);
 });
 
 test('editorial replacements are active but superseded IDs are only available for stored sessions', async () => {
@@ -133,7 +133,7 @@ test('editorial replacements are active but superseded IDs are only available fo
     const revisionCount = Object.values(editorialRevisions)
         .reduce((count, replacements) => count + Object.keys(replacements).length, 0);
     assert.equal(legacy.size, revisionCount);
-    assert.ok(revisionCount >= 38);
+    assert.ok(revisionCount >= 46);
     for (const [id, q] of legacy) assert.deepEqual(live.get(id), { ...q, retired: true });
     const active = buildQuestionCatalog(bank);
     assert.equal(active.size, 945);

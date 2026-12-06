@@ -82,3 +82,20 @@ ID, порядок и ключи. Тест проверяет, что поясн
 [NASA: прогноз столкновения](https://science.nasa.gov/missions/hubble/apocalypse-when-hubble-casts-doubt-on-certainty-of-galactic-collision/),
 [RSC: осмий](https://periodic-table.rsc.org/element/76/osmium) и
 [RSC: висмут](https://periodic-table.rsc.org/element/83/bismuth).
+
+## Четвёртый проход: космос и Земля
+
+Добавлены 48 пояснений к существующим вопросам (15 лёгких, 19 средних,
+14 сложных), формулировки и ключи этих вопросов сохранены. Переписаны ещё
+8 вопросов: геоид, Фобос и Деймос, солнечный ветер, синхронное вращение Луны,
+обратное вращение Венеры, солнечные сутки Меркурия, радиус Шварцшильда
+и коллапс ядра массивной звезды. Всего 46 старых редакций доступны только
+начатым раундам. Из 945 активных вопросов у 578 есть оба пояснения;
+367 вопросов «Науки» остаются без полного пояснения.
+
+Источники: [NASA: планеты](https://science.nasa.gov/solar-system/planets/),
+[NASA: Меркурий](https://science.nasa.gov/mercury/facts/),
+[NASA: спутники Марса](https://science.nasa.gov/mars/moons/),
+[NASA: Луна](https://science.nasa.gov/moon/facts/),
+[NOAA: геоид](https://www.ngs.l.noaa.gov/docs/datums.html),
+[NOAA: глубина океана](https://oceanexplorer.noaa.gov/ocean-fact/ocean-depth/).
