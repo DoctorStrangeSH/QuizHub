@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { SHOP_ITEMS } from '../app/modules/shop/shop-data.js';
 import { createShopPurchaseService } from '../server/shop-purchase-service.mjs';
 
 function makeStore(users) {
@@ -119,4 +121,45 @@ test('equipping requires server-confirmed ownership and never changes the coin b
     await assert.rejects(service.equip({ uid: 'bob', itemId: 'theme_neon' }), /ITEM_NOT_OWNED/);
     await assert.rejects(service.equip({ uid: 'alice', itemId: 'bonus_xp_boost' }), /UNSUPPORTED_SHOP_ITEM/);
     assert.equal(store.users.bob.coins, 99);
+});
+
+test('unimplemented consumables never charge coins or create a purchase receipt', async () => {
+    const original = { coins: 800, activeBonuses: { xp_boost: 3000 } };
+    const store = makeStore({ alice: original });
+    const service = createShopPurchaseService({ store, now: () => 1000 });
+    for (const itemId of ['bonus_skip','bonus_fifty']) {
+        await assert.rejects(service.purchase({ uid: 'alice', itemId, operationId }), /UNSUPPORTED_SHOP_ITEM/);
+    }
+    assert.deepEqual(store.users.alice, original);
+    assert.equal(store.purchases.size, 0);
+    assert.equal(store.ledger.size, 0);
+});
+
+test('shop shows unsupported bonuses as unavailable in both languages and never starts a write', async () => {
+    const source = readFileSync(new URL('../app/modules/shop/shop.js',import.meta.url),'utf8')
+        .replace(/^import .*;$/gm,'')
+        .replace(/^export /gm,'');
+    const win = {};
+    const elements = new Map(['shop-coins-display','shop-items'].map(id=>[id,{ innerHTML: '' }]));
+    const notices = [];
+    let reads = 0;
+    let language = 'ru';
+    const run = new Function('getState','auth','db','doc','getDoc','updateDoc','SHOP_ITEMS','window','document','alert','localStorage',
+        source+'\nreturn loadShopItems;');
+    const load = run(() => ({language}),{currentUser:{uid:'alice'}},{},()=>({}),
+        async () => { reads++; return {exists:()=>true,data:()=>({coins:999})}; },
+        () => assert.fail('should not write'), SHOP_ITEMS, win,
+        {getElementById:id=>elements.get(id)}, msg=>notices.push(msg), {getItem:()=>null});
+    for (const [lang,label] of [['ru','Пока недоступно'],['en','Not available yet']]) {
+        language = lang;
+        await load('bonuses');
+        const html = elements.get('shop-items').innerHTML;
+        assert.match(html,new RegExp(label));
+        assert.doesNotMatch(html,/buyBonus\('bonus_(skip|fifty)'\)/);
+        assert.match(html,/buyBonus\('bonus_xp_boost'\)/);
+    }
+    await win.buyBonus('bonus_skip');
+    await win.buyBonus('bonus_fifty');
+    assert.equal(reads,2,'blocked mutations do not even fetch the profile');
+    assert.equal(notices.length,2);
 });

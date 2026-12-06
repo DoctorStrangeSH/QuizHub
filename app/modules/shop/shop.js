@@ -71,8 +71,10 @@ export async function loadShopItems(tab = 'themes') {
             if (tab === 'bonuses') {
                 const isActive = activeBonuses[item.effect] && activeBonuses[item.effect] > Date.now();
                 let btn;
-                if (isActive) { const r = Math.ceil((activeBonuses[item.effect] - Date.now()) / 60000); btn = `<button class="shop-btn equipped">✅ Активен (${r} мин)</button>`; }
-                else { const c = coins >= item.price; btn = `<button class="shop-btn buy ${c ? '' : 'cant-buy'}" onclick="window.buyBonus('${item.id}',${item.price},'${item.effect}',${item.duration})" ${c ? '' : 'disabled'}>🛒 ${item.price} 🪙</button>`; }
+                if (item.duration === 0) {
+                    btn = `<button type="button" class="shop-btn cant-buy" disabled>${isRU ? 'Пока недоступно' : 'Not available yet'}</button>`;
+                } else if (isActive) { const r = Math.ceil((activeBonuses[item.effect] - Date.now()) / 60000); btn = `<button class="shop-btn equipped">✅ Активен (${r} мин)</button>`; }
+                else { const c = coins >= item.price; btn = `<button class="shop-btn buy ${c ? '' : 'cant-buy'}" onclick="window.buyBonus('${item.id}')" ${c ? '' : 'disabled'}>🛒 ${item.price} 🪙</button>`; }
                 return `<div class="shop-item glass-card ${isActive ? 'equipped-item' : ''}"><div class="shop-item-icon">${item.icon}</div><div class="shop-item-info"><h4 class="shop-item-name">${name}</h4><p class="shop-item-desc">${desc}</p></div><div class="shop-item-action">${btn}</div></div>`;
             }
             let isOwned, isEquipped;
@@ -161,9 +163,15 @@ window.buyItem = async (itemId, price, type) => {
     } catch (e) { alert('Ошибка: ' + e.message); }
 };
 
-window.buyBonus = async (itemId, price, effect, duration) => {
+window.buyBonus = async (itemId) => {
     const user = auth.currentUser;
     if (!user) return;
+    const item = SHOP_ITEMS.bonuses.find(candidate => candidate.id === itemId);
+    if (!item || !Number.isSafeInteger(item.duration) || item.duration <= 0) {
+        alert(getState().language === 'ru' ? 'Этот бонус пока недоступен.' : 'This bonus is not available yet.');
+        return;
+    }
+    const { price, effect, duration } = item;
     try {
         if (isShopPreviewRequested()) {
             const response = await invokeLocalShop('purchase', {

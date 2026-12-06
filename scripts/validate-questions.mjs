@@ -10,6 +10,8 @@ const errors = [];
 const warnings = [];
 const seen = new Map();
 let total = 0;
+const release = process.argv.includes('--release');
+const missingExplanations = new Map();
 
 const normalized = value => typeof value === 'string'
   ? value.trim().toLocaleLowerCase('ru-RU').replace(/\s+/g, ' ')
@@ -65,6 +67,9 @@ for (const category of categories) {
           errors.push(`${label}: empty ${field}`);
         }
       }
+      if (!normalized(question.explanationRU) || !normalized(question.explanationEN)) {
+        missingExplanations.set(category, (missingExplanations.get(category) || 0) + 1);
+      }
       if (Boolean(question.explanationRU) !== Boolean(question.explanationEN)) {
         warnings.push(`${label}: explanation is not translated in both languages`);
       }
@@ -78,6 +83,11 @@ for (const category of categories) {
   }
 }
 
+if (release && missingExplanations.size) {
+  const missing = [...missingExplanations.values()].reduce((sum, count) => sum + count, 0);
+  const details = [...missingExplanations].map(([category, count]) => `${category}=${count}`).join(', ');
+  errors.push(`Release blocked: ${missing} questions lack complete RU/EN explanations (${details})`);
+}
 for (const warning of warnings) console.warn(`WARNING: ${warning}`);
 for (const error of errors) console.error(`ERROR: ${error}`);
 console.log(`Validated ${total} questions; ${errors.length} errors; ${warnings.length} warnings.`);

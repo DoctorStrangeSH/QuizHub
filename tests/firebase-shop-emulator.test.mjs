@@ -64,6 +64,12 @@ test('Auth + Functions + Firestore: shop purchase and equip are server-authorita
     const alice = await signInGuest();
     await seedProfile(alice.uid, { coins: 400 });
 
+    for (const itemId of ['bonus_skip','bonus_fifty']) {
+        const denied = await invoke(alice, 'purchase', { itemId, operationId: 'blocked_bonus_0001' });
+        assert.equal(denied.body.error?.status, 'FAILED_PRECONDITION');
+    }
+    assert.equal((await readProfile(alice.uid)).coins, 400);
+
     const forged = await invoke(alice, 'purchase', {
         itemId: 'frame_gold', operationId: 'shop_purchase_0001', price: 1, uid: 'victim'
     });

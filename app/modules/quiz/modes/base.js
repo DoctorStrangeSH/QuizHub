@@ -1,3 +1,4 @@
+import { mixedQuestionOrder } from '../../../data/questions/mixed-order.js';
 import { getState } from '../../../store/state.js';
 import { calculateQuizRewards } from '../rewards.js';
 import { escapeHTML } from '../escape-html.js';
@@ -53,7 +54,9 @@ export class BaseMode {
             this.pendingTransition = null;
         }
         this.clearTimer?.();
-        this.questions = this.shuffleArray([...allQuestions]);
+        this.questions = settings?.category === 'all' && settings.mode !== 'daily'
+            ? mixedQuestionOrder(allQuestions)
+            : this.shuffleArray(allQuestions);
         this.settings = settings;
         this.currentIndex = 0;
         this.score = 0;

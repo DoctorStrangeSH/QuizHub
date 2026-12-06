@@ -1,4 +1,5 @@
 import { createHash, randomInt } from 'node:crypto';
+import { mixedQuestionOrder } from '../app/data/questions/mixed-order.js';
 
 // Intended for a trusted backend process ONLY. Never import the answer-key
 // catalog into a browser bundle when server-authoritative quizzes go live.
@@ -47,6 +48,7 @@ export function selectQuestions(catalog, { category = 'all', difficulty, count }
         q.difficulty === difficulty && (category === 'all' || q.category === category)
     );
     if (eligible.length < count) throw new Error('NOT_ENOUGH_QUESTIONS');
+    if (category === 'all') return mixedQuestionOrder(eligible, randomInt).slice(0, count);
     // Fisher-Yates with cryptographic randomness on the server.
     for (let i = 0; i < count; i++) {
         const swap = i + randomInt(eligible.length - i);

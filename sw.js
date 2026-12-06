@@ -1,4 +1,4 @@
-const CACHE_NAME = 'quizhub-v6';
+const CACHE_NAME = 'quizhub-v7';
 const SCOPE = new URL(self.registration.scope);
 const scoped = (path) => new URL(path, SCOPE).href;
 const CORE_ASSETS = [
@@ -39,18 +39,18 @@ self.addEventListener('fetch', (event) => {
         !url.pathname.startsWith(SCOPE.pathname)) return;
 
     if (request.mode === 'navigate') {
+        const isShell = url.pathname === SCOPE.pathname || url.pathname === new URL('index.html', SCOPE).pathname;
         event.respondWith(
             fetch(request)
                 .then((response) => {
-                    if (response.ok) {
+                    if (isShell && response.ok && response.type === 'basic') {
                         const copy = response.clone();
                         event.waitUntil(caches.open(CACHE_NAME)
                             .then((cache) => cache.put(scoped('index.html'), copy)));
                     }
                     return response;
                 })
-                .catch(async () => (await caches.match(request)) ||
-                    (await caches.match(scoped('index.html'))) ||
+                .catch(async () => (isShell && await caches.match(scoped('index.html'))) ||
                     (await caches.match(scoped('offline.html'))) ||
                     Response.error())
         );

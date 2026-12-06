@@ -59,8 +59,10 @@ test('authenticated browser completes Classic through trusted server session and
                 throw new Error('INVALID_CLASSIC_START_RECEIPT');
             }
 
+            const categories = [];
             let answered = 0;
             while (controller.getState().status === 'in_progress' && answered < 10) {
+                categories.push(controller.getState().question.category);
                 await controller.answerDisplayed(0, { language: 'en' });
                 answered++;
             }
@@ -75,6 +77,7 @@ test('authenticated browser completes Classic through trusted server session and
             return {
                 uid: auth.currentUser.uid,
                 answered,
+                categories,
                 firstReceipt,
                 retry,
                 profileBefore: profileBefore.data(),
@@ -83,6 +86,7 @@ test('authenticated browser completes Classic through trusted server session and
         });
 
         assert.equal(result.answered, 10);
+        assert.equal(new Set(result.categories).size, 10, 'Mixed Classic visits a different category each question');
         assert.equal(result.firstReceipt.alreadyClaimed, false);
         assert.equal(typeof result.firstReceipt.score, 'number');
         assert.equal(typeof result.firstReceipt.xp, 'number');
@@ -91,6 +95,22 @@ test('authenticated browser completes Classic through trusted server session and
         assert.equal(result.profileAfter.quizzesCompleted, (result.profileBefore.quizzesCompleted || 0) + 1);
         assert.equal(result.profileAfter.coins, result.profileBefore.coins + result.firstReceipt.coins);
         assert.equal(result.profileAfter.experience, result.profileBefore.experience + result.firstReceipt.xp);
+        await page.reload();
+        await page.locator('.play-btn').waitFor({ timeout: 30000 });
+        const persisted = await page.evaluate(async () => {
+            const { auth, db, doc, getDoc } = await import('./app/firebase-config.js');
+            const uid = auth.currentUser.uid;
+            const data = (await getDoc(doc(db, 'users', uid))).data();
+            return { uid, completed: data.quizzesCompleted, xp: data.experience, coins: data.coins };
+        });
+        assert.deepEqual(persisted, {
+            uid: result.uid,
+            completed: result.profileAfter.quizzesCompleted,
+            xp: result.profileAfter.experience,
+            coins: result.profileAfter.coins
+        }, 'Same account and rewards survive a fresh page load');
+        assert.equal(await page.locator('.stat-mini-value').first().innerText(),
+            String(persisted.completed), 'The refreshed lobby displays the saved quiz count');
         assert.deepEqual(errors, [], 'No uncaught browser exceptions');
         await context.close();
     } finally {

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import bank from '../app/data/questions/index.js';
+import { mixedQuestionOrder } from '../app/data/questions/mixed-order.js';
 import { buildQuestionCatalog, selectQuestions } from '../server/question-delivery.mjs';
 
 const previous = {
@@ -76,4 +77,23 @@ test('technology, IT and literature each gain eight distinct bilingual questions
     }
     assert.equal(newPrompts.RU.size,72);
     assert.equal(newPrompts.EN.size,72);
+});
+
+test('mixed QuizHub rounds start with ten different categories at each difficulty', () => {
+    const catalog = buildQuestionCatalog(bank);
+    for (const difficulty of difficulties) {
+        const selected = selectQuestions(catalog, { difficulty, count: 10 });
+        assert.equal(new Set(selected.map(q => q.category)).size, 10);
+        assert.equal(new Set(selected.map(q => q.id)).size, 10);
+    }
+});
+
+test('browser mixed rotation exhausts small pools without changing input or losing questions', () => {
+    const input = ['science','science','history','science','food','food']
+        .map((category,id) => Object.freeze({category,id}));
+    const shuffled = mixedQuestionOrder(Object.freeze(input), () => 0);
+    assert.equal(new Set(shuffled.slice(0,3).map(q => q.category)).size,3);
+    assert.deepEqual(shuffled.map(q=>q.id).sort((a,b)=>a-b),[0,1,2,3,4,5]);
+    assert.deepEqual(input.map(q=>q.id),[0,1,2,3,4,5]);
+    assert.deepEqual(mixedQuestionOrder([]),[]);
 });
