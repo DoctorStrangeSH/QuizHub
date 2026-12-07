@@ -6,9 +6,10 @@ import { fileURLToPath } from 'node:url';
 const fromFunctions = createRequire(new URL('../functions/package.json', import.meta.url));
 const { build } = fromFunctions('esbuild');
 const root = fileURLToPath(new URL('../', import.meta.url));
-const online = process.argv[2] === '--spark-preview';
+const hosted = process.argv[2] === '--spark-hosted';
+const online = hosted || process.argv[2] === '--spark-preview';
 const output = resolve((online ? process.argv[3] : process.argv[2]) ||
-    (online ? 'artifacts/QuizHub-Spark-Preview.html' : 'artifacts/QuizHub-Offline-Playtest.html'));
+    (hosted ? 'artifacts/spark-hosted/index.html' : online ? 'artifacts/QuizHub-Spark-Preview.html' : 'artifacts/QuizHub-Offline-Playtest.html'));
 const read = (file, encoding) => readFile(resolve(root, file), encoding);
 const b64 = async file => (await read(file)).toString('base64');
 const result = await build({
@@ -53,19 +54,21 @@ if (/@import\b|\burl\s*\(/i.test(css.replace(/\/\*[\s\S]*?\*\//g, ''))) {
 const foyer = await b64('app/assets/art/quizhub-foyer.webp');
 const icon = await b64('app/assets/pwa/icon-192.png');
 const script = result.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
-const connectPolicy = online ? 'http://127.0.0.1:9099 http://127.0.0.1:8080' : "'none'";
-const account = online ? `<details id="spark-account" class="glass-card" open>
+const connectPolicy = hosted
+    ? "'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com"
+    : online ? 'http://127.0.0.1:9099 http://127.0.0.1:8080' : "'none'";
+const account = online ? `<details id="spark-account" data-target="${hosted ? 'hosted' : 'local'}" class="glass-card" open>
   <summary>Личный профиль · онлайн-тест</summary>
-  <form>
+  <form${hosted ? ' hidden' : ''}>
     <label for="spark-email">Тестовая почта</label>
     <input required id="spark-email" type="email" name="email" autocomplete="username">
     <label for="spark-password">Тестовый пароль</label>
     <input required id="spark-password" type="password" name="password" minlength="6" autocomplete="current-password">
     <button class="btn-premium" type="submit" value="login">Войти</button>
-    <button class="btn-premium" type="submit" value="register">Создать аккаунт</button>
+    ${hosted ? '' : '<button class="btn-premium" type="submit" value="register">Создать аккаунт</button>'}
   </form>
   <button class="btn-premium" type="button" id="spark-sign-out" hidden>Выйти</button>
-  <p role="status" aria-live="polite"></p>
+  <p role="status" aria-live="polite">${hosted ? 'Загружаю тестовый вход…' : ''}</p>
 </details>` : '';
 const html = `<!doctype html>
 <html lang="ru" data-theme="dark">

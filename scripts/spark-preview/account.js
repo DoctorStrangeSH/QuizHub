@@ -6,21 +6,51 @@ import {
 import { getFirestore, connectFirestoreEmulator, doc, getDoc, runTransaction, serverTimestamp } from 'firebase/firestore';
 import { createPersonalRecords } from '../../app/modules/spark/personal-records.js';
 
+import { restrictedConfig, sparkHostedOrigins } from './hosted-config.js';
+
 const projectId = 'demo-quizhub-spark';
 export function mountPreview({ language, currentMode }) {
     const panel = document.querySelector('#spark-account');
     if (!panel) return null;
     const label = (ru, en) => language() === 'en' ? en : ru;
     const status = panel.querySelector('[role=status]');
+    if (panel.dataset.target === 'hosted') {
+        let adapter = null;
+        const form = panel.querySelector('form');
+        form.hidden = true;
+        const begin = async () => {
+            if (!sparkHostedOrigins.includes(location.origin)) throw new Error('Unapproved origin');
+            const res = await fetch('/__/firebase/init.json', {
+                credentials: 'omit', cache: 'no-store', redirect: 'error'
+            });
+            if (!res.ok) throw new Error('Configuration not available');
+            const config = restrictedConfig({ origin: location.origin, config: await res.json() });
+            adapter = activate({ panel, label, status, currentMode, config, hosted: true });
+        };
+        begin().catch(() => {
+            status.textContent = label('Тестовый вход недоступен. Гостевой режим работает.',
+                'Preview sign-in is unavailable. You can still play as a guest.');
+        });
+        return { session: () => adapter?.session(), refresh: () => adapter?.refresh(),
+            save: (...args) => adapter?.save(...args) };
+    }
     if (!['localhost', '127.0.0.1'].includes(location.hostname) || location.protocol !== 'http:') {
         status.textContent = 'Тестовый вход доступен только на localhost. / Preview sign-in requires localhost.';
         return null;
     }
-    const app = initializeApp({ projectId, apiKey: 'emulator-only-key', authDomain: projectId + '.firebaseapp.com' });
+    return activate({ panel, label, status, currentMode,
+        config: { projectId, apiKey: 'emulator-only-key', authDomain: projectId + '.firebaseapp.com' },
+        hosted: false });
+}
+
+function activate({ panel, label, status, currentMode, config, hosted }) {
+    const app = initializeApp(config);
     const auth = getAuth(app);
-    connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
     const db = getFirestore(app);
-    connectFirestoreEmulator(db, '127.0.0.1', 8080);
+    if (!hosted) {
+        connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
+        connectFirestoreEmulator(db, '127.0.0.1', 8080);
+    }
     const records = createPersonalRecords({ auth, db, doc, getDoc, runTransaction, serverTimestamp });
     const form = panel.querySelector('form');
     const signOutButton = panel.querySelector('#spark-sign-out');
@@ -34,15 +64,20 @@ export function mountPreview({ language, currentMode }) {
         panel.querySelector('[for=spark-email]').textContent = label('Тестовая почта', 'Test email');
         panel.querySelector('[for=spark-password]').textContent = label('Тестовый пароль', 'Test password');
         form.querySelector('[value=login]').textContent = label('Войти', 'Sign in');
-        form.querySelector('[value=register]').textContent = label('Создать аккаунт', 'Create account');
+        const signup = form.querySelector('[value=register]');
+        if (signup) signup.textContent = label('Создать аккаунт', 'Create account');
         signOutButton.textContent = label('Выйти', 'Sign out');
     }
     async function refresh() {
         const version = ++revision;
         controls();
         if (!auth.currentUser) {
-            if (!pending) say('Войди, чтобы сохранять личные рекорды. Используй вымышленные данные.',
-                'Sign in to sync personal records. Use fictional credentials.');
+            if (!pending) {
+                if (hosted) say('Вход только для участников теста. Гостевой режим доступен всем.',
+                    'Sign-in is for invited testers only. Guest play is available to everyone.');
+                else say('Войди, чтобы сохранять личные рекорды. Используй вымышленные данные.',
+                    'Sign in to sync personal records. Use fictional credentials.');
+            }
             return;
         }
         try {
@@ -80,7 +115,7 @@ export function mountPreview({ language, currentMode }) {
         event.preventDefault();
         if (pending) return;
         const email = form.elements.email.value.trim(), password = form.elements.password.value;
-        const method = event.submitter?.value === 'register' ? createUserWithEmailAndPassword : signInWithEmailAndPassword;
+        const method = !hosted && event.submitter?.value === 'register' ? createUserWithEmailAndPassword : signInWithEmailAndPassword;
         void changeAccount(async () => { await method(auth, email, password); form.reset(); });
     });
     signOutButton.addEventListener('click', () => void changeAccount(() => signOut(auth)));

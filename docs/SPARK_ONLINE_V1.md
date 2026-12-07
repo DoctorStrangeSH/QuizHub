@@ -56,3 +56,26 @@ GCLOUD_PROJECT=demo-quizhub-spark npx --yes firebase-tools@15.38.1 emulators:exe
 `http://127.0.0.1:8765/artifacts/QuizHub-Spark-Preview.html`.
 Используй вымышленные адрес и пароль. Тестовый HTML не подключается к
 Firebase вне localhost; правила и конфигурация не предназначены для deploy.
+
+## Сборка для отдельного HTTPS-хостинга
+
+`node scripts/build-offline-playtest.mjs --spark-hosted` собирает
+`artifacts/spark-hosted/index.html`. Вариант не открывает саморегистрацию
+через интерфейс и не берёт Firebase-проект из параметров URL. Он принимает
+конфигурацию только от Firebase Hosting проекта `quizhub-spark-preview`,
+а на другом домене оставляет лишь гостевой режим. Для настоящего закрытого
+тестирования одного скрытия саморегистрации недостаточно: до выдачи доступа
+тестировщикам настрой правила Firestore с учётом выбранной политики допуска.
+Пока проверяется размещение, оставь доступ к базе закрытым.
+
+Конфигурация `firebase.spark-hosting.json` публикует только файлы игры,
+не меняет Firestore, тариф или настройки основного QuizHub. После авторизации
+Firebase CLI и сборки можно разместить только на отдельном сайте:
+
+```sh
+npx --yes firebase-tools@15.38.1 deploy \
+  --config firebase.spark-hosting.json --project quizhub-spark-preview --only hosting
+```
+
+До готовности входа и правил это **гостевой предпросмотр**, не завершённый
+онлайн-релиз. Он намеренно скрыт от индексации, но это не ограничение доступа.

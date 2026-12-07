@@ -9,6 +9,7 @@ on:
       - 'scripts/offline-playtest/**'
       - 'scripts/build-offline-playtest.mjs'
       - 'firebase.spark-preview.json'
+      - 'firebase.spark-hosting.json'
       - 'tests/**/spark-*'
   push:
     branches: [codex/quizhub-spark-online]
@@ -35,10 +36,17 @@ jobs:
           npm install --prefix functions --no-audit --no-fund
           npm install --no-save --no-package-lock --no-audit --no-fund firebase@12.19.0 playwright@1.58.2
           npx playwright install --with-deps chromium
+          node scripts/build-offline-playtest.mjs --spark-hosted
           node scripts/build-offline-playtest.mjs --spark-preview
           node scripts/build-offline-playtest.mjs
       - name: Verify the offline artifact does not use a network
         run: node scripts/offline-playtest-smoke.mjs
+      - name: Verify hosted build refuses unknown origins without breaking the game
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          node scripts/spark-preview/hosted-smoke.mjs
       - name: Verify private cloud records in Firebase emulators
         env:
           GCLOUD_PROJECT: demo-quizhub-spark
@@ -48,4 +56,4 @@ jobs:
           trap 'kill "$server" 2>/dev/null || true' EXIT
           npx --yes firebase-tools@15.38.1 emulators:exec \
             --config firebase.spark-preview.json --project demo-quizhub-spark --only auth,firestore \
-            'node --test tests/spark-personal-records.test.mjs tests/spark-online-emulator.test.mjs && node scripts/spark-preview/smoke.mjs'
+            'node --test tests/spark-personal-records.test.mjs tests/spark-hosted-config.test.mjs tests/spark-online-emulator.test.mjs && node scripts/spark-preview/smoke.mjs'
