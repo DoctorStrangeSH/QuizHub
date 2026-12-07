@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { createShopEmulatorFixture } from '../functions/test-support/shop-emulator-fixture.mjs';
 
 const project = 'demo-quizhub';
 const authBase = 'http://127.0.0.1:9099';
@@ -27,24 +28,10 @@ async function invoke(user, operation, payload) {
     return { status: response.status, body: await response.json() };
 }
 
-async function seedProfile(uid, fields) {
-    const response = await fetch(`${firestoreBase}/users/${encodeURIComponent(uid)}`, {
-        method: 'PATCH',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ fields: {
-            coins: { integerValue: String(fields.coins) },
-            ownedThemes: { arrayValue: { values: [{ stringValue: 'theme_default' }] } },
-            ownedFrames: { arrayValue: { values: [{ stringValue: 'frame_default' }] } },
-            ownedParticles: { arrayValue: { values: [{ stringValue: 'particles_default' }] } },
-            email: { stringValue: 'private@example.test' }
-        } })
+async function readProfile(user) {
+    const response = await fetch(`${firestoreBase}/users/${encodeURIComponent(user.uid)}`, {
+        headers: { authorization: `Bearer ${user.token}` }
     });
-    const body = await response.json();
-    assert.equal(response.status, 200, JSON.stringify(body));
-}
-
-async function readProfile(uid) {
-    const response = await fetch(`${firestoreBase}/users/${encodeURIComponent(uid)}`);
     const body = await response.json();
     assert.equal(response.status, 200, JSON.stringify(body));
     return {
@@ -55,20 +42,20 @@ async function readProfile(uid) {
     };
 }
 
-test('Auth + Functions + Firestore: shop purchase and equip are server-authoritative and idempotent', async () => {
+test('Auth + Functions + Firestore: shop purchase and equip are server-authoritative and idempotent', async t => {
     for (const host of ['FIRESTORE_EMULATOR_HOST', 'FIREBASE_AUTH_EMULATOR_HOST']) {
         assert.ok(process.env[host], `${host} is required; never connect this test to production`);
     }
     assert.equal(process.env.GCLOUD_PROJECT || process.env.GOOGLE_CLOUD_PROJECT, project);
 
     const alice = await signInGuest();
-    await seedProfile(alice.uid, { coins: 400 });
+    t.after(await createShopEmulatorFixture(alice.uid));
 
     for (const itemId of ['bonus_skip','bonus_fifty']) {
         const denied = await invoke(alice, 'purchase', { itemId, operationId: 'blocked_bonus_0001' });
         assert.equal(denied.body.error?.status, 'FAILED_PRECONDITION');
     }
-    assert.equal((await readProfile(alice.uid)).coins, 400);
+    assert.equal((await readProfile(alice)).coins, 400);
 
     const forged = await invoke(alice, 'purchase', {
         itemId: 'frame_gold', operationId: 'shop_purchase_0001', price: 1, uid: 'victim'
@@ -90,7 +77,7 @@ test('Auth + Functions + Firestore: shop purchase and equip are server-authorita
     assert.equal(retry.body.result?.alreadyPurchased, true);
     assert.equal(retry.body.result?.balance, 100);
 
-    const profile = await readProfile(alice.uid);
+    const profile = await readProfile(alice);
     assert.equal(profile.coins, 100);
     assert.deepEqual(profile.ownedFrames, ['frame_default', 'frame_gold']);
     assert.equal(profile.email, 'private@example.test');
@@ -98,7 +85,7 @@ test('Auth + Functions + Firestore: shop purchase and equip are server-authorita
     const equip = await invoke(alice, 'equip', { itemId: 'frame_gold' });
     assert.equal(equip.status, 200, JSON.stringify(equip.body));
     assert.equal(equip.body.result?.equipped, true);
-    assert.equal((await readProfile(alice.uid)).equippedFrame, 'frame_gold');
+    assert.equal((await readProfile(alice)).equippedFrame, 'frame_gold');
 
     const notOwned = await invoke(alice, 'equip', { itemId: 'theme_neon' });
     assert.equal(notOwned.body.error?.status, 'FAILED_PRECONDITION');
@@ -107,11 +94,11 @@ test('Auth + Functions + Firestore: shop purchase and equip are server-authorita
         itemId: 'theme_neon', operationId: 'shop_purchase_0002'
     });
     assert.equal(insufficient.body.error?.status, 'FAILED_PRECONDITION');
-    assert.equal((await readProfile(alice.uid)).coins, 100);
+    assert.equal((await readProfile(alice)).coins, 100);
 
     const reused = await invoke(alice, 'purchase', {
         itemId: 'theme_neon', operationId: 'shop_purchase_0001'
     });
     assert.equal(reused.body.error?.status, 'FAILED_PRECONDITION');
-    assert.equal((await readProfile(alice.uid)).coins, 100);
+    assert.equal((await readProfile(alice)).coins, 100);
 });

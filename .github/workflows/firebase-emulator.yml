@@ -69,4 +69,4 @@ jobs:
           python3 -m http.server 8765 --bind 127.0.0.1 &
           npx --yes firebase-tools@latest emulators:exec \
             --config firebase.privacy-preview.json --project demo-quizhub --only auth,firestore,functions \
-            "node --test tests/firebase-classic-server-browser.test.mjs functions/test-chat-two-account-lifecycle-emulator.mjs"
+            "node --test --test-concurrency=2 tests/firebase-classic-server-browser.test.mjs functions/test-chat-two-account-lifecycle-emulator.mjs functions/test-server-mode-ui-browser.mjs functions/test-quiz-mode-callable-emulator.mjs tests/firebase-daily-challenge-ui-browser.test.mjs tests/firebase-shop-emulator.test.mjs"
