@@ -36,7 +36,7 @@ function setupWorker(fetchFn) {
 }
 
 test('PWA activates a fresh cache revision', () => {
-  assert.match(source, /CACHE_NAME = 'quizhub-v8'/);
+  assert.match(source, /CACHE_NAME = 'quizhub-v9'/);
 });
 
 test('application styles fetch fresh content, with offline fallback', async () => {

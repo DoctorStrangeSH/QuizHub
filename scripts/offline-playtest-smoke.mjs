@@ -30,6 +30,7 @@ try {
                     if (/^https?:/i.test(request.url())) remote.push(request.url());
                 });
                 await page.goto(url);
+                assert.ok(await page.locator(".offline-brand img").evaluate(img => img.decode().then(() => img.naturalWidth === 192)));
                 if (locale === 'en') await page.locator('#offline-language').selectOption('en');
                 assert.equal(await page.locator('html').getAttribute('lang'), locale);
                 const card = page.locator(`[name=mode][value="${mode}"]`);

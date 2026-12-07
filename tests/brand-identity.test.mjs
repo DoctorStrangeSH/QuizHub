@@ -2,38 +2,51 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-const manifest = JSON.parse(readFileSync(new URL('../manifest.json', import.meta.url), 'utf8'));
-const mark = readFileSync(new URL('../app/assets/quizhub-mark.svg', import.meta.url), 'utf8');
-const worker = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
+const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
+const html = read('index.html');
+const manifest = JSON.parse(read('manifest.json'));
+const worker = read('sw.js');
+const iconPath = './app/assets/pwa/';
 
-test('installable identity uses original QuizHub art consistently', () => {
-  assert.equal(manifest.icons[0].src, './app/assets/quizhub-mark.svg');
+function checkPNG(source, width, height = width) {
+  const png = readFileSync(new URL('../' + source, import.meta.url));
+  assert.equal(png.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
+  assert.equal(png.readUInt32BE(16), width);
+  assert.equal(png.readUInt32BE(20), height);
+}
+
+test('installable identity uses the same original raster artwork', () => {
+  assert.deepEqual(manifest.icons.map(i => [i.src, i.sizes, i.type, i.purpose]), [
+    [iconPath + 'icon-192.png', '192x192', 'image/png', 'any'],
+    [iconPath + 'icon-512.png', '512x512', 'image/png', 'any'],
+    [iconPath + 'icon-maskable-512.png', '512x512', 'image/png', 'maskable'],
+  ]);
   assert.equal(manifest.theme_color, '#080d19');
-  assert.match(html, /rel="icon" type="image\/svg\+xml" href="\.\/app\/assets\/quizhub-mark\.svg"/);
-  assert.match(html, /class="splash-logo" src="\.\/app\/assets\/quizhub-mark\.svg"/);
+  assert.ok(html.includes('rel="icon" type="image/png" sizes="48x48" href="' + iconPath + 'favicon.png"'));
+  assert.ok(html.includes('rel="apple-touch-icon" href="' + iconPath + 'icon-192.png"'));
+  assert.ok(html.includes('class="splash-logo" src="' + iconPath + 'icon-192.png"'));
   assert.doesNotMatch(html, /class="splash-logo"[^>]*>🧠/);
 });
 
-test('icon contains scalable vector geometry and distinct contrast', () => {
-  assert.match(mark, /<svg[^>]*viewBox="0 0 512 512"/);
-  assert.match(mark, /#b8fa55/);
-  assert.match(mark, /#a89bff/);
-  assert.match(mark, /<title[^>]*>QuizHub<\/title>/);
+test('favicon, standard and maskable images are PNGs at their advertised sizes', () => {
+  checkPNG(iconPath + 'favicon.png', 48);
+  for (const { src, sizes } of manifest.icons) checkPNG(src, ...sizes.split('x').map(Number));
 });
 
-test('offline app shell caches the new icon and Midnight Arcade stylesheet', () => {
-  assert.match(worker, /quizhub-v8/);
-  assert.match(worker, /app\/assets\/quizhub-mark\.svg/);
+test('offline app shell refreshes the icon family and Midnight Arcade stylesheet', () => {
+  assert.match(worker, /quizhub-v9/);
+  assert.match(worker, /new Request\(url, \{ cache: 'reload' \}\)/);
   assert.match(worker, /app\/styles\/midnight-arcade\.css/);
+  assert.ok(worker.includes((iconPath + 'favicon.png').slice(2)));
+  for (const { src } of manifest.icons) assert.ok(worker.includes(src.slice(2)));
 });
 
 test('guest authentication screen uses the QuizHub brand in both languages', () => {
-  const auth = readFileSync(new URL('../app/modules/auth/auth.js', import.meta.url), 'utf8');
-  const russian = JSON.parse(readFileSync(new URL('../app/locales/ru.json', import.meta.url), 'utf8'));
-  const english = JSON.parse(readFileSync(new URL('../app/locales/en.json', import.meta.url), 'utf8'));
+  const auth = read('app/modules/auth/auth.js');
+  const russian = JSON.parse(read('app/locales/ru.json'));
+  const english = JSON.parse(read('app/locales/en.json'));
 
-  assert.match(auth, /class="auth-logo-image" src="\.\/app\/assets\/art\/quizhub-compass\.png"/);
+  assert.ok(auth.includes('class="auth-logo-image" src="' + iconPath + 'icon-192.png"'));
   assert.equal(russian.auth.title, 'QuizHub');
   assert.equal(english.auth.title, 'QuizHub');
   assert.doesNotMatch(russian.auth.subtitle, /Quiz Empire/i);

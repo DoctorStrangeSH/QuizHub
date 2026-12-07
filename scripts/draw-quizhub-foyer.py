@@ -78,16 +78,3 @@ card("question",(678,432),-28,(119,67,86),(46,27,64),.99)
 card("compass",(479,470),-5,(102,66,100),(30,32,63),1.20)
 dest=Path(__file__).resolve().parents[1]/"app/assets/art/quizhub-foyer.webp"
 im.convert("RGB").save(dest,"WEBP",quality=84,method=6)
-
-# The matching auth emblem: engraved compass inside an ink-and-brass badge.
-badge=Image.new("RGBA",(192,192))
-p=ImageDraw.Draw(badge)
-p.rounded_rectangle((10,12,181,183),radius=38,fill=(16,18,33),outline=(125,92,115),width=2)
-p.rounded_rectangle((16,18,175,177),radius=32,outline=(214,161,128),width=2)
-p.rounded_rectangle((22,24,169,171),radius=28,fill=(39,30,55),outline=(95,68,99),width=2)
-for r,col in ((54,(239,184,145)),(48,(157,118,123)),(38,(91,76,108))):
-    p.ellipse((96-r,97-r,96+r,97+r),outline=col,width=2)
-p.polygon([(96,51),(106,86),(142,97),(106,108),(96,143),(86,108),(50,97),(86,86)],fill=(81,53,75),outline=(249,209,161),width=3)
-p.polygon([(96,54),(103,90),(96,97),(53,97),(89,90)],fill=(252,211,167))
-p.ellipse((91,92,101,102),fill=(34,23,42),outline=(255,220,174),width=2)
-badge.save(dest.with_name("quizhub-compass.png"),optimize=True)

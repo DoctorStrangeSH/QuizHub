@@ -8,7 +8,7 @@ on:
       - 'app/modules/quiz/**'
       - 'app/styles/**'
       - 'app/assets/art/quizhub-foyer.webp'
-      - 'app/assets/pwa/icon-192.png'
+      - 'app/assets/pwa/**'
       - 'scripts/build-offline-playtest.mjs'
       - 'scripts/offline-playtest/**'
       - 'scripts/offline-playtest-smoke.mjs'

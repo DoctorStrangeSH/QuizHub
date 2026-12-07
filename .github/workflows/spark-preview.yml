@@ -5,6 +5,7 @@ on:
     paths:
       - '.github/workflows/spark-preview.yml'
       - 'app/modules/spark/**'
+      - 'app/assets/pwa/**'
       - 'scripts/spark-preview/**'
       - 'scripts/offline-playtest/**'
       - 'scripts/build-offline-playtest.mjs'

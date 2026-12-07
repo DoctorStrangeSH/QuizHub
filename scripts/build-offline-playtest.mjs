@@ -52,7 +52,9 @@ if (/@import\b|\burl\s*\(/i.test(css.replace(/\/\*[\s\S]*?\*\//g, ''))) {
     throw new Error('Offline styles must not contain external assets.');
 }
 const foyer = await b64('app/assets/art/quizhub-foyer.webp');
-const icon = JSON.parse(await read('scripts/offline-playtest/mode-icons.json', 'utf8')).brand;
+const [favicon, icon] = await Promise.all([
+    b64('app/assets/pwa/favicon.png'), b64('app/assets/pwa/icon-192.png')
+]);
 const script = result.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
 const connectPolicy = hosted
     ? "'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com"
@@ -77,7 +79,7 @@ const html = `<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src ${connectPolicy}; form-action 'none'; base-uri 'none'">
 <meta name="color-scheme" content="dark">
-<link rel="icon" href="data:image/png;base64,${icon}">
+<link rel="icon" href="data:image/png;base64,${favicon}">
 <title>QuizHub · Тестовая сборка без интернета</title>
 <style>:root{--foyer-art:url("data:image/webp;base64,${foyer}")}\n${css}</style>
 ${online ? '<style>#spark-account{margin:1rem auto;padding:1rem;width:min(92%,65rem)}#spark-account form:not([hidden]){display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0}#spark-account input{min-width:0;max-width:100%;padding:.4rem}#spark-account summary{cursor:pointer}</style>' : ''}
