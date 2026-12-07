@@ -31,6 +31,10 @@ jobs:
         run: |
           npm install --no-save --no-audit --no-fund playwright@1.58.2
           npx playwright install --with-deps chromium
+      - name: Build and verify the standalone offline playtest
+        run: |
+          node scripts/build-offline-playtest.mjs
+          node scripts/offline-playtest-smoke.mjs
       - name: Network and browser tests against isolated Firebase emulators
         env:
           GCLOUD_PROJECT: demo-quizhub

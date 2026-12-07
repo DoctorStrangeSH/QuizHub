@@ -1,0 +1,60 @@
+import assert from 'node:assert/strict';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { chromium } from 'playwright';
+
+const url = pathToFileURL(resolve(process.argv[2] || 'artifacts/QuizHub-Offline-Playtest.html')).href;
+const rounds = { classic: 10, duel: 7, survival: 3, time: 10, daily: 10 };
+const browser = await chromium.launch({ headless: true });
+try {
+    for (const [locale, viewport] of [
+        ['ru', { width: 1440, height: 900 }], ['en', { width: 320, height: 700 }]
+    ]) {
+        const context = await browser.newContext({ viewport, offline: true,
+            reducedMotion: 'reduce', serviceWorkers: 'block' });
+        try {
+            for (const [mode, count] of Object.entries(rounds)) {
+                const page = await context.newPage();
+                page.setDefaultTimeout(8000);
+                console.log(locale + ' ' + mode + ': starting');
+                const remote = [], errors = [];
+                page.on('pageerror', e => errors.push(e.message));
+                page.on('request', request => {
+                    if (/^https?:/i.test(request.url())) remote.push(request.url());
+                });
+                await page.goto(url);
+                if (locale === 'en') await page.locator('#offline-language').selectOption('en');
+                assert.equal(await page.locator('html').getAttribute('lang'), locale);
+                await page.locator('[name=mode]').selectOption(mode);
+                await page.locator('#offline-options button').click();
+                const title = page.locator('.question-text');
+                const next = page.locator('#next-btn-container button');
+                for (let n = 0; n < count; n++) {
+                    const answer = page.locator(`.answer-card[data-correct="${mode !== 'survival'}"]:not(.answered)`).first();
+                    await answer.waitFor();
+                    assert.ok((await title.innerText()).length > 8);
+                    if (n === 0 && mode === 'classic') {
+                        await answer.focus();
+                        await page.keyboard.press('Enter');
+                    } else await answer.click();
+                    await next.waitFor();
+                    if (mode !== 'duel') await page.locator('#answer-explanation').waitFor();
+                    await next.click();
+                }
+                const result = page.locator('.quiz-result');
+                await result.waitFor();
+                assert.ok((await result.locator('h2').innerText()).trim().length > 0);
+                assert.doesNotMatch(await result.innerText(), /Rewards saved|Награды сохранены/);
+                assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 2), false);
+                if (mode === 'daily') assert.match(await result.innerText(), /Practice result only|Только тренировочный результат/);
+                await page.locator('#offline-home').click();
+                await page.locator('#offline-options button').waitFor();
+                assert.equal(await page.locator('#offline-options [name=mode]').inputValue(), mode);
+                assert.deepEqual(errors, []);
+                assert.deepEqual(remote, []);
+                await page.close();
+                console.log(locale + ' ' + viewport.width + ' ' + mode + ': offline PASS');
+            }
+        } finally { await context.close(); }
+    }
+} finally { await browser.close(); }
