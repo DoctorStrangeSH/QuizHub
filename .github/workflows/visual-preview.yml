@@ -12,6 +12,8 @@ on:
       - 'sw.js'
       - 'scripts/browser-preview.mjs'
       - 'scripts/quiz-flow-preview.mjs'
+      - 'scripts/pwa-preview.mjs'
+      - 'offline.html'
       - '.github/workflows/visual-preview.yml'
   pull_request:
     branches: [main]
@@ -39,6 +41,7 @@ jobs:
           node scripts/browser-preview.mjs
           node scripts/quiz-flow-preview.mjs
           node scripts/media-round-preview.mjs
+          node scripts/pwa-preview.mjs
       - name: Save actual browser screenshots
         if: always()
         uses: actions/upload-artifact@v4

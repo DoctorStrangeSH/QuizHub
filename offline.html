@@ -1,52 +1,53 @@
 <!DOCTYPE html>
-<html lang="ru" data-theme="dark">
+<html lang="ru">
 <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Quiz Empire — Оффлайн</title>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#080d19" />
+    <title>QuizHub · Нет подключения</title>
     <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
+        * { box-sizing: border-box; }
         body {
-            font-family: 'Segoe UI', system-ui, sans-serif;
-            background: #0a0a0f;
-            color: #e8e8f0;
-            min-height: 100vh;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            text-align: center;
-            padding: 20px;
+            margin: 0; min-height: 100vh; min-height: 100dvh; padding: 20px;
+            display: grid; place-items: center; color: #f3f7ff;
+            background: radial-gradient(ellipse at top, #18243a, #080d19 70%);
+            font: 1rem/1.55 system-ui, sans-serif;
         }
-        .offline-card {
-            background: rgba(18, 18, 26, 0.7);
-            backdrop-filter: blur(20px);
-            border: 1px solid rgba(255,255,255,0.06);
-            border-radius: 24px;
-            padding: 40px 32px;
-            max-width: 420px;
+        main {
+            max-width: 29rem; width: 100%; padding: clamp(1.5rem, 6vw, 2.5rem);
+            border: 1px solid #39445d; border-radius: 24px; background: #111c2e;
         }
-        .offline-icon { font-size: 4rem; margin-bottom: 16px; }
-        h1 { font-size: 1.5rem; margin-bottom: 8px; }
-        p { color: #9898b0; margin-bottom: 24px; }
+        .brand { color: #b8fa55; font-weight: 800; letter-spacing: .08em; }
+        h1 { font-size: clamp(1.65rem, 7vw, 2rem); line-height: 1.15; }
+        p { color: #c5d0e5; }
         button {
-            background: #7c5cfc;
-            color: #fff;
-            border: none;
-            padding: 14px 28px;
-            border-radius: 50px;
-            font-weight: 700;
-            font-size: 1rem;
+            min-height: 44px; padding: 10px 20px; margin-top: .75rem; border: 0;
+            border-radius: 12px; background: #b8fa55; color: #080d19; font: inherit; font-weight: 800;
             cursor: pointer;
         }
-        button:hover { opacity: 0.9; }
+        button:focus-visible { outline: 3px solid #e6e0ff; outline-offset: 4px; }
     </style>
 </head>
 <body>
-    <div class="offline-card">
-        <div class="offline-icon">📡</div>
+    <main data-quizhub-offline>
+        <p class="brand">QuizHub</p>
         <h1>Нет подключения</h1>
-        <p>Похоже, вы оффлайн. Проверьте интернет и попробуйте снова.</p>
-        <button onclick="location.reload()">🔄 Попробовать снова</button>
-    </div>
+        <p id="network-note">Для входа, игры и сохранения наград нужен интернет. Подключись к сети и попробуй снова.</p>
+        <button id="retry" type="button">Попробовать снова</button>
+    </main>
+    <script>
+        let isEN = false;
+        try { isEN = localStorage.getItem('lang') === 'en'; } catch {}
+        const retry = document.getElementById('retry');
+        if (isEN) {
+            document.documentElement.lang = 'en';
+            document.title = 'QuizHub · No connection';
+            document.querySelector('h1').textContent = 'No connection';
+            document.getElementById('network-note').textContent =
+                'You need an internet connection to sign in, play, and save rewards. Reconnect, then try again.';
+            retry.textContent = 'Try again';
+        }
+        retry.addEventListener('click', () => location.reload());
+    </script>
 </body>
 </html>

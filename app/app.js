@@ -152,4 +152,8 @@ async function init() {
     }
 }
 
-document.addEventListener('DOMContentLoaded', init, { once: true });
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init, { once: true });
+} else {
+    void init();
+}

@@ -23,7 +23,7 @@ test('icon contains scalable vector geometry and distinct contrast', () => {
 });
 
 test('offline app shell caches the new icon and Midnight Arcade stylesheet', () => {
-  assert.match(worker, /quizhub-v7/);
+  assert.match(worker, /quizhub-v8/);
   assert.match(worker, /app\/assets\/quizhub-mark\.svg/);
   assert.match(worker, /app\/styles\/midnight-arcade\.css/);
 });
