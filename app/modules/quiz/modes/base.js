@@ -113,7 +113,7 @@ export class BaseMode {
             <div class="quiz-container">
                 <div class="quiz-progress glass-card animate-in">
                     <div class="d-flex justify-content-between align-items-center mb-2">
-                        <span class="text-secondary">${this.getProgressText()}</span>
+                        <span class="text-secondary" data-quiz-progress-label>${this.getProgressText()}</span>
                         <div class="d-flex align-items-center gap-3">
                             <span class="text-secondary small">${catIcon} ${escapeHTML(catName)}</span>
                             <span class="text-gradient fw-bold" data-live-score>${this.score} ${isRU ? 'очков' : 'points'}</span>

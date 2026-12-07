@@ -1,4 +1,5 @@
 import { BaseMode } from './base.js';
+import { getState } from '../../../store/state.js';
 import { auth, db, doc, runTransaction } from '../../../firebase-config.js';
 
 export class SurvivalMode extends BaseMode {
@@ -18,24 +19,26 @@ export class SurvivalMode extends BaseMode {
     }
     
     getProgressText() {
-        return `❤️ Жизни: ${this.lives} | 🔥 Серия: ${this.currentStreak} | Счёт: ${this.score}`;
+        return getState().language === 'en'
+            ? `❤️ Lives: ${this.lives} | 🔥 Streak: ${this.currentStreak}`
+            : `❤️ Жизни: ${this.lives} | 🔥 Серия: ${this.currentStreak}`;
     }
     
-    renderProgressBar() {
+    getHearts() {
         const hearts = [];
         for (let i = 0; i < 3; i++) {
             hearts.push(i < this.lives ? '❤️' : '🖤');
         }
-        return `
-            <div class="lives-display">
-                ${hearts.join(' ')}
-            </div>
-        `;
+        return hearts.join(' ');
+    }
+
+    renderProgressBar() {
+        return `<div class="lives-display" aria-hidden="true">${this.getHearts()}</div>`;
     }
     
     renderModeSpecificHeader() {
         return `
-            <div class="mode-badge survival-badge">💀 Выживание</div>
+            <div class="mode-badge survival-badge">💀 ${getState().language === 'en' ? 'Survival' : 'Выживание'}</div>
         `;
     }
     
@@ -47,10 +50,20 @@ export class SurvivalMode extends BaseMode {
             this.currentStreak = 0;
             this.lives--;
         }
+
+        const label = document.querySelector('[data-quiz-progress-label]');
+        const hearts = document.querySelector('.lives-display');
+        const next = document.querySelector('#next-btn-container button');
+        if (label) label.textContent = this.getProgressText();
+        if (hearts) hearts.textContent = this.getHearts();
+        if (next) next.textContent = this.getNextButtonText();
     }
     
     getNextButtonText() {
-        return this.lives > 0 ? 'Далее →' : 'Завершить 🏁';
+        const isEN = getState().language === 'en';
+        const last = this.lives <= 0 || this.currentIndex + 1 >= this.questions.length;
+        if (last) return isEN ? 'Finish 🏁' : 'Завершить 🏁';
+        return isEN ? 'Next →' : 'Далее →';
     }
     
     shouldEnd() {
@@ -90,40 +103,46 @@ export class SurvivalMode extends BaseMode {
         if (this.isDisposed) return;
         const resultContainer = document.querySelector('.quiz-container');
         if (!resultContainer) return;
-        const coinsEarned = this.saveStatus === 'saving' ? '…' : `+${this.earnedCoins}`;
+        const isEN = getState().language === 'en';
+        const coinsEarned = this.saveStatus === 'saved' ? `+${this.earnedCoins}` : this.saveStatus === 'saving' ? '…' : '—';
         const streak = this.bestStreak;
+        const bestStreak = isEN ? 'Best streak' : 'Лучшая серия';
+        const answered = Math.min(this.currentIndex, this.questions.length);
+        const summary = isEN
+            ? `${bestStreak}: ${streak} · Correct answers: ${this.correctAnswers}/${answered}`
+            : `${bestStreak}: ${streak} подряд · Всего верных ответов: ${this.correctAnswers}/${answered}`;
         
         resultContainer.innerHTML = `
             <div class="quiz-result glass-card text-center animate-in">
                 <div class="result-icon">${streak >= 20 ? '🔥' : streak >= 10 ? '💀' : '💪'}</div>
-                <h2 class="text-gradient fw-bold mb-1">Выживание завершено!</h2>
-                <p class="text-secondary mb-3">Лучшая серия: ${streak} подряд · Всего верных ответов: ${this.correctAnswers}/${Math.min(this.currentIndex, this.questions.length)}</p>
+                <h2 class="text-gradient fw-bold mb-1">${isEN ? 'Survival complete!' : 'Выживание завершено!'}</h2>
+                <p class="text-secondary mb-3">${summary}</p>
                 <div class="result-stats">
                     <div class="row g-3">
                         <div class="col-4">
                             <div class="result-stat">
                                 <span class="result-value text-gradient">${streak}</span>
-                                <span class="result-label">Лучшая серия</span>
+                                <span class="result-label">${bestStreak}</span>
                             </div>
                         </div>
                         <div class="col-4">
                             <div class="result-stat">
                                 <span class="result-value text-gold">${this.score}</span>
-                                <span class="result-label">Очки</span>
+                                <span class="result-label">${isEN ? 'Score' : 'Очки'}</span>
                             </div>
                         </div>
                         <div class="col-4">
                             <div class="result-stat">
                                 <span class="result-value coin-color">${coinsEarned}</span>
-                                <span class="result-label">Монет</span>
+                                <span class="result-label">${isEN ? 'Coins' : 'Монет'}</span>
                             </div>
                         </div>
                     </div>
                 </div>
                 ${this.getSaveStatusHTML()}
                 <div class="mt-4 d-flex justify-content-center gap-3 flex-wrap">
-                    <button class="btn-premium" onclick="window.navigateTo('home')">← В меню</button>
-                    <button class="btn-gold" onclick="window.navigateTo('quiz')">Играть снова 🔄</button>
+                    <button class="btn-premium" onclick="window.navigateTo('home')">${isEN ? '← Home' : '← В меню'}</button>
+                    <button class="btn-gold" onclick="window.navigateTo('quiz')">${isEN ? 'Play again 🔄' : 'Играть снова 🔄'}</button>
                 </div>
             </div>
         `;
