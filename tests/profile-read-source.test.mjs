@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import {
     PUBLIC_PROFILE_READS_ENABLED,
     directoryCollection,
+    isPublicProfileEmulatorPreview,
     profileCollectionForViewer,
     projectDirectoryProfile
 } from '../app/modules/profile/profile-read-source.js';
@@ -14,6 +15,19 @@ test('public-profile cutover stays disabled until privacy and backfill release g
     assert.equal(profileCollectionForViewer('alice', 'alice'), 'users');
     assert.equal(profileCollectionForViewer('alice', 'bob'), 'users');
     assert.equal(profileCollectionForViewer(null, 'bob'), 'users');
+});
+
+test('public directory preview requires both flags and a loopback host', () => {
+    const search = '?firebaseEmulator=1&publicProfilePreview=1';
+    for (const hostname of ['localhost', '127.0.0.1']) {
+        assert.equal(isPublicProfileEmulatorPreview({ hostname, search }), true);
+        assert.equal(directoryCollection({ hostname, search }), 'publicProfiles');
+        assert.equal(directoryCollection({ hostname, search: '?publicProfilePreview=1' }), 'users');
+        assert.equal(directoryCollection({ hostname, search: '?firebaseEmulator=1' }), 'users');
+    }
+    for (const hostname of ['example.test', 'localhost.example.test', 'doctorstrangesh.github.io']) {
+        assert.equal(directoryCollection({ hostname, search }), 'users');
+    }
 });
 
 test('directory consumers share a single migration gate', () => {

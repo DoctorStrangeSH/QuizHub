@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { chromium } from 'playwright';
 
-const url = 'http://127.0.0.1:8765/?firebaseEmulator=1&profileCreatePreview=1&serverModePreview=1';
+const privacyPreview = process.env.QUIZHUB_PRIVACY_PREVIEW === '1';
+const url = 'http://127.0.0.1:8765/?firebaseEmulator=1&profileCreatePreview=1&serverModePreview=1' +
+    (privacyPreview ? '&publicProfilePreview=1' : '');
 const project = 'demo-quizhub';
 
 test('authenticated browser completes Classic through trusted server session and receives one reward receipt', { timeout: 150000 }, async () => {
@@ -34,6 +36,20 @@ test('authenticated browser completes Classic through trusted server session and
         await page.locator('#save-profile-btn:not([disabled])').waitFor({ timeout: 20000 });
         await page.locator('#save-profile-btn').click();
         await page.locator('.play-btn').waitFor({ timeout: 30000 });
+
+        if (privacyPreview) {
+            const publicCard = await page.evaluate(async () => {
+                const [{ auth, db, doc, getDoc }, { directoryCollection }] = await Promise.all([
+                    import('./app/firebase-config.js'),
+                    import('./app/modules/profile/profile-read-source.js')
+                ]);
+                const directory = directoryCollection();
+                const card = await getDoc(doc(db, directory, auth.currentUser.uid));
+                return { directory, nickname: card.data()?.nickname,
+                    privateFieldsPresent: ['email', 'coins'].some(key => Object.hasOwn(card.data() ?? {}, key)) };
+            });
+            assert.deepEqual(publicCard, { directory: 'publicProfiles', nickname, privateFieldsPresent: false });
+        }
 
         const result = await page.evaluate(async () => {
             const [{ auth, db, doc, getDoc }, { createLocalFirebaseClassicInvoker },
