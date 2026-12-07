@@ -6,7 +6,9 @@ const geographyQuestions = {
             optionsRU: ['Канада', 'Россия', 'Китай', 'США'],
             optionsEN: ['Canada', 'Russia', 'China', 'USA'],
             correctIndex: 1,
-            points: 10
+            points: 10,
+            explanationRU: "Россия занимает первое место по площади и простирается через север Евразии.",
+            explanationEN: "Russia ranks first by area and stretches across northern Eurasia."
         },
         {
             questionRU: 'Какой океан самый большой?',
@@ -14,7 +16,9 @@ const geographyQuestions = {
             optionsRU: ['Атлантический', 'Индийский', 'Тихий', 'Северный Ледовитый'],
             optionsEN: ['Atlantic', 'Indian', 'Pacific', 'Arctic'],
             correctIndex: 2,
-            points: 10
+            points: 10,
+            explanationRU: "Тихий океан занимает больше площади, чем любой другой океан; он лежит между Азией и Австралией с одной стороны и Америками с другой.",
+            explanationEN: "The Pacific covers more area than any other ocean, between Asia and Australia on one side and the Americas on the other."
         },
         {
             questionRU: 'Столица Франции?',
@@ -22,7 +26,9 @@ const geographyQuestions = {
             optionsRU: ['Лондон', 'Берлин', 'Париж', 'Мадрид'],
             optionsEN: ['London', 'Berlin', 'Paris', 'Madrid'],
             correctIndex: 2,
-            points: 10
+            points: 10,
+            explanationRU: "Париж — столица Франции; через его центральную часть течёт Сена.",
+            explanationEN: "Paris is France’s capital; the Seine runs through its center."
         },
         {
             "questionRU": "На каком материке находится пустыня Сахара?",
@@ -92,7 +98,9 @@ const geographyQuestions = {
             optionsRU: ['К2', 'Эверест', 'Канченджанга', 'Лхоцзе'],
             optionsEN: ['K2', 'Everest', 'Kangchenjunga', 'Lhotse'],
             correctIndex: 1,
-            points: 20
+            points: 20,
+            explanationRU: "Эверест — высочайшая вершина над уровнем моря. Если мерить основание и вершину горы, результат зависит от выбранной точки отсчёта.",
+            explanationEN: "Everest has the highest summit above sea level. A base-to-summit measurement depends on where you start."
         },
         {
             questionRU: 'Сколько штатов в США?',
@@ -100,7 +108,9 @@ const geographyQuestions = {
             optionsRU: ['48', '49', '50', '51'],
             optionsEN: ['48', '49', '50', '51'],
             correctIndex: 2,
-            points: 20
+            points: 20,
+            explanationRU: "Гавайи стали пятидесятым штатом в 1959 году; округ Колумбия не является штатом.",
+            explanationEN: "Hawaii became the 50th state in 1959; the District of Columbia is not a state."
         },
         {
             "questionRU": "Какая столица расположена на реке Дунай?",

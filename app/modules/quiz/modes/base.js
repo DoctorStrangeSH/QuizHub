@@ -1,3 +1,4 @@
+import { mixedQuestionOrder } from '../../../data/questions/mixed-order.js';
 import { getState } from '../../../store/state.js';
 import { calculateQuizRewards } from '../rewards.js';
 import { escapeHTML } from '../escape-html.js';
@@ -53,7 +54,9 @@ export class BaseMode {
             this.pendingTransition = null;
         }
         this.clearTimer?.();
-        this.questions = this.shuffleArray([...allQuestions]);
+        this.questions = settings?.category === 'all' && settings.mode !== 'daily'
+            ? mixedQuestionOrder(allQuestions)
+            : this.shuffleArray(allQuestions);
         this.settings = settings;
         this.currentIndex = 0;
         this.score = 0;
@@ -110,7 +113,7 @@ export class BaseMode {
             <div class="quiz-container">
                 <div class="quiz-progress glass-card animate-in">
                     <div class="d-flex justify-content-between align-items-center mb-2">
-                        <span class="text-secondary">${this.getProgressText()}</span>
+                        <span class="text-secondary" data-quiz-progress-label>${this.getProgressText()}</span>
                         <div class="d-flex align-items-center gap-3">
                             <span class="text-secondary small">${catIcon} ${escapeHTML(catName)}</span>
                             <span class="text-gradient fw-bold" data-live-score>${this.score} ${isRU ? 'очков' : 'points'}</span>
@@ -122,7 +125,7 @@ export class BaseMode {
                 <div class="quiz-question-card glass-card animate-in animate-in-delay-1">
                     ${this.renderModeSpecificHeader()}
                     <div class="quiz-question-kicker"><span class="quiz-kicker-dot" aria-hidden="true"></span>${isRU ? 'ВОПРОС РАУНДА' : 'ROUND QUESTION'}</div>
-                    <h3 class="question-text">${escapeHTML(qText)}</h3>
+                    <h3 class="question-text" tabindex="-1">${escapeHTML(qText)}</h3>
                 </div>
                 
                 <div class="quiz-answers animate-in animate-in-delay-2" id="answers-container">
@@ -130,13 +133,14 @@ export class BaseMode {
                         <div class="answer-card glass-card" role="button" tabindex="0" aria-pressed="false" data-index="${i}" data-correct="${opt.isCorrect}" onclick="window.${this.getAnswerHandler()}" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();window.${this.getAnswerHandler()}}">
                             <span class="answer-letter">${String.fromCharCode(65 + i)}</span>
                             <span class="answer-text">${escapeHTML(opt.text)}</span>
-                            <span class="answer-icon"></span>
+                            <span class="answer-icon" aria-hidden="true"></span>
                         </div>
                     `).join('')}
                 </div>
                 
-                <div id="answer-feedback" class="answer-feedback" role="status" aria-live="polite" hidden></div>
-                <div id="answer-explanation" class="glass-card mt-3 animate-in" aria-label="${isRU ? 'Разбор ответа' : 'Answer explanation'}" style="display:none;"></div>
+                <div id="quiz-announcement" class="quiz-sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+                <div id="answer-feedback" class="answer-feedback" hidden></div>
+                <section id="answer-explanation" class="glass-card mt-3 animate-in" tabindex="0" aria-labelledby="answer-explanation-title" aria-describedby="answer-explanation-summary" style="display:none;"></section>
 
                 <div class="text-center mt-4" id="next-btn-container" style="display:none;">
                     <button class="btn-premium btn-next" onclick="window.nextQuestion()">${this.getNextButtonText()}</button>
@@ -162,6 +166,7 @@ export class BaseMode {
         allCards.forEach(c => {
             c.classList.add('answered');
             c.setAttribute('aria-disabled', 'true');
+            c.tabIndex = -1;
         });
         el.classList.add('selected');
         el.setAttribute('aria-pressed', 'true');
@@ -219,6 +224,7 @@ export class BaseMode {
                 ? (isRU ? 'Верно! Отличный ход' : 'Correct! Great move')
                 : (isRU ? 'Почти! Запомни правильный ответ' : 'Not quite! Learn the right answer');
         feedback.append(symbol, message);
+        this.announceOutcome(message.textContent);
         if (isCorrect && this.feedbackStreak >= 2) {
             const combo = document.createElement('span');
             combo.className = 'answer-feedback-combo';
@@ -236,6 +242,11 @@ export class BaseMode {
         if (score) score.textContent = this.score + (isRU ? ' очков' : ' points');
     }
 
+    announceOutcome(message) {
+        const region = document.getElementById('quiz-announcement');
+        if (region) region.textContent = message;
+    }
+
     showAnswerExplanation() {
         const panel = document.getElementById('answer-explanation');
         const question = this.getCurrentQuestion();
@@ -250,16 +261,20 @@ export class BaseMode {
         // Text content avoids interpreting question data as HTML.
         panel.replaceChildren();
         const heading = document.createElement('strong');
+        heading.id = 'answer-explanation-title';
         heading.textContent = title;
         const answer = document.createElement('p');
         answer.className = 'mb-1 mt-2';
+        answer.id = 'answer-explanation-summary';
         answer.textContent = `${answerLabel} ${correctOption ?? ''}`;
         panel.append(heading, answer);
         if (explanation) {
             const detail = document.createElement('p');
             detail.className = 'text-secondary mb-0';
+            detail.id = 'answer-explanation-detail';
             detail.textContent = explanation;
             panel.append(detail);
+            panel.setAttribute('aria-describedby', 'answer-explanation-summary answer-explanation-detail');
         }
         panel.style.display = 'block';
     }
@@ -289,10 +304,35 @@ export class BaseMode {
             this.hasAnswered = false;
             this.isTransitioning = false;
             this.afterQuestionRendered();
+            this.focusQuestion();
         }, 300);
     }
 
     afterQuestionRendered() { }
+
+    focusQuestion() {
+        document.querySelector('.quiz-container .question-text')?.focus();
+    }
+
+    renderResult(container, markup) {
+        const previous = container.querySelector('.quiz-result');
+        const active = document.activeElement;
+        const oldButtons = previous ? [...previous.querySelectorAll('button')] : [];
+        const buttonIndex = oldButtons.indexOf(active);
+        const restoreFocus = !previous || previous.contains(active);
+        container.innerHTML = markup;
+        if (!restoreFocus) return;
+        const result = container.querySelector('.quiz-result');
+        // Mode-specific renderers (e.g. Daily) can adjust labels synchronously.
+        queueMicrotask(() => {
+            if (!result?.isConnected || this.isDisposed) return;
+            if (document.activeElement !== active && document.activeElement !== document.body) return;
+            const button = result.querySelectorAll('button')[buttonIndex];
+            const title = result.querySelector('h2');
+            if (title) title.tabIndex = -1;
+            (button || title)?.focus();
+        });
+    }
 
     dispose() {
         this.isDisposed = true;

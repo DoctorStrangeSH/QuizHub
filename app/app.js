@@ -4,6 +4,7 @@ import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/f
 
 async function loadTranslations() {
     const language = getState().language === 'en' ? 'en' : 'ru';
+    document.documentElement.lang = language;
     try {
         const response = await fetch(`app/locales/${language}.json`, { cache: 'no-cache' });
         if (!response.ok) throw new Error(`Translations request failed: ${response.status}`);
@@ -152,4 +153,8 @@ async function init() {
     }
 }
 
-document.addEventListener('DOMContentLoaded', init, { once: true });
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init, { once: true });
+} else {
+    void init();
+}

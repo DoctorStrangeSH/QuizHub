@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#11101d">
+  <title>QuizHub · Зал загадок</title>
+  <link rel="stylesheet" href="./media-round.css">
+  <script type="module" src="./media-round.js"></script>
+</head>
+<body>
+  <main class="hall">
+    <header class="masthead">
+      <a href="../" class="brand"><span class="stamp" aria-hidden="true">✦</span> QuizHub</a>
+      <button id="language" type="button" lang="en" aria-label="Switch to English">EN</button>
+    </header>
+    <section class="intro">
+      <div id="kicker" class="kicker">ПРОБНЫЙ РАУНД</div>
+      <h1 id="title">Зал загадок</h1>
+      <p id="subtitle">Рисунки, мелодии и кино. Без таймера, аккаунта и рейтинга.</p>
+    </section>
+    <div class="modes" role="group" id="modes" aria-label="Выбор раунда">
+      <button id="mode-mixed" type="button" aria-pressed="true"></button>
+      <button id="mode-hits" type="button" aria-pressed="false"></button>
+    </div>
+    <section class="round" aria-labelledby="prompt">
+      <div class="topline">
+        <p id="cue"></p>
+        <progress id="progress" value="0" max="9" aria-label="Прогресс раунда"></progress>
+        <p id="counter"></p>
+      </div>
+      <div class="stage">
+        <div id="media"></div>
+        <div class="questions">
+          <h2 tabindex="-1" id="prompt"></h2>
+          <div class="options" id="options"></div>
+          <p id="result" role="status" aria-live="polite"></p>
+          <button type="button" id="next" hidden></button>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

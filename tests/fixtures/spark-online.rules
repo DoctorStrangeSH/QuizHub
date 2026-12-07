@@ -1,0 +1,26 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Personal records are client-reported; never read this collection for rewards or rankings.
+    match /sparkPlayers/{uid}/records/{mode} {
+      function owner() {
+        return request.auth != null && request.auth.uid == uid;
+      }
+      function validMode() {
+        return mode in ['classic', 'duel', 'survival', 'time', 'daily'];
+      }
+      function validRecord() {
+        let data = request.resource.data;
+        return data.keys().hasOnly(['bestScore', 'updatedAt'])
+          && data.keys().hasAll(['bestScore', 'updatedAt'])
+          && data.bestScore is int && data.bestScore >= 0 && data.bestScore <= 1000000
+          && data.updatedAt == request.time;
+      }
+      allow get: if owner() && validMode();
+      allow create: if owner() && validMode() && validRecord();
+      allow update: if owner() && validMode() && validRecord()
+        && request.resource.data.bestScore > resource.data.bestScore;
+      allow delete: if owner() && validMode();
+    }
+  }
+}

@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { initializeApp, deleteApp } from 'firebase-admin/app';
 import { getFirestore, Timestamp, GeoPoint, DocumentReference } from 'firebase-admin/firestore';
 import { captureQuizHubEmulatorSnapshot, captureStableQuizHubEmulatorSnapshot } from '../server/backup-capture-emulator.mjs';
@@ -8,6 +11,7 @@ import { restoreQuizHubSnapshotInEmulator } from '../server/backup-restore-emula
 import { sealQuizHubEmulatorBackup, restoreSealedQuizHubBackupInEmulator, preflightSealedQuizHubRestoreInEmulator } from '../server/backup-package-emulator.mjs';
 import { verifyBackupIntegrity } from '../server/backup-integrity.mjs';
 import { protectedQuizHubManifestKeys } from '../server/firestore-migration-inventory.mjs';
+import { createAccountLedgerEntry } from '../server/account-ledger-entry.mjs';
 
 test('read-only collector discovers ordinary, nested and orphan-parent documents and produces a verifiable manifest', async () => {
     assert.equal(process.env.GCLOUD_PROJECT, 'demo-quizhub');
@@ -224,5 +228,73 @@ test('empty protected snapshot is a valid no-op restore rehearsal', async () => 
     } finally {
         await db.terminate();
         await deleteApp(app);
+    }
+});
+
+test('serialized backup restores in a separate database while rollback leaves the source untouched', async () => {
+    const id = randomUUID().replaceAll('-', '').slice(0, 12);
+    const app = initializeApp({ projectId: 'demo-quizhub' }, 'release-rehearsal-' + id);
+    const source = getFirestore(app, 'source-' + id);
+    const target = getFirestore(app, 'candidate-' + id);
+    const options = { firestoreTypes: { Timestamp, GeoPoint, DocumentReference } };
+    const restoreOptions = { ...options, confirmation: 'RESTORE_TO_DISPOSABLE_EMULATOR' };
+    const ledgerEntry = createAccountLedgerEntry({
+        uid: 'player', type: 'quiz_reward', sourceId: 'practice', occurredAt: 1700000000000,
+        xpDelta: 30, coinsDelta: 6
+    });
+    const ledgerPath = 'accountLedger/player/entries/' + ledgerEntry.entryId;
+    const fixtures = {
+        [ledgerPath]: ledgerEntry,
+        'users/player': { coins: 99, wins: 11, inventory: { frames: ['gold'] } },
+        'chats/legacy/messages/one': { senderId: 'player', text: 'Synthetic legacy message' },
+        'dailyAttempts/2099-01-01/users/player': { score: 12 },
+        'dailyLoginClaims/2099-01-01/users/player': { claimed: true },
+        'dailyPrizes/2099-01-01/users/player': { coins: 15 },
+        'dailyReceipts/2099-01-01/users/player': { issued: true },
+        'shopPurchaseRequests/player/requests/one': { item: 'gold', cost: 20 },
+        'dailyRankings/2099-01-01': { winners: ['player'] },
+        'quizSessions/practice': { owner: 'player', correct: 8 },
+        'achievementFacts/player': { wins: 11 },
+        'achievementUnlockReceipts/player/unlocks/first-win': { unlocked: true }
+    };
+    const scratch = await mkdtemp(join(tmpdir(), 'quizhub-restore-'));
+    try {
+        await Promise.all(Object.entries(fixtures).map(([path, data]) => source.doc(path).create(data)));
+        const original = await captureStableQuizHubEmulatorSnapshot(source, options);
+        const packagePath = join(scratch, 'backup.json');
+        await writeFile(packagePath, JSON.stringify(sealQuizHubEmulatorBackup(original)), { flag: 'wx', mode: 0o600 });
+        const packageOnDisk = JSON.parse(await readFile(packagePath, 'utf8'));
+        const previousSchema = structuredClone(packageOnDisk);
+        delete previousSchema.snapshot.accountLedgerEntries;
+        await assert.rejects(preflightSealedQuizHubRestoreInEmulator(target, previousSchema),
+            /INCOMPLETE_EMULATOR_BACKUP_PACKAGE/);
+        const preflight = await preflightSealedQuizHubRestoreInEmulator(target, packageOnDisk);
+        assert.equal(preflight.status, 'ready');
+        assert.equal(preflight.documentCount, Object.keys(fixtures).length);
+        const result = await restoreSealedQuizHubBackupInEmulator(target, packageOnDisk, restoreOptions);
+        assert.equal(result.status, 'verified');
+        assert.equal(result.rootSha256, original.manifest.rootSha256);
+        assert.equal((await captureStableQuizHubEmulatorSnapshot(target, options)).manifest.rootSha256, result.rootSha256);
+        assert.equal((await target.doc('chats/legacy').get()).exists, false);
+        assert.equal((await target.doc('accountLedger/player').get()).exists, false);
+        assert.deepEqual((await target.doc(ledgerPath).get()).data(), ledgerEntry);
+
+        // After a candidate-side change, a replay must refuse to overwrite it.
+        // The rehearsal rolls back by returning to the untouched source.
+        await target.doc('users/player').update({ coins: 123 });
+        await assert.rejects(restoreSealedQuizHubBackupInEmulator(target, packageOnDisk, restoreOptions),
+            /RESTORE_TARGET_ALREADY_EXISTS/);
+        assert.equal((await target.doc('users/player').get()).data().coins, 123);
+        assert.equal((await source.doc('users/player').get()).data().coins, 99);
+        assert.equal((await captureStableQuizHubEmulatorSnapshot(source, options)).manifest.rootSha256,
+            original.manifest.rootSha256);
+    } finally {
+        try {
+            await Promise.all([source, target].flatMap(db =>
+                Object.keys(fixtures).map(path => db.doc(path).delete())));
+        } finally {
+            await Promise.all([source.terminate(), target.terminate(), rm(scratch, { recursive: true, force: true })]);
+            await deleteApp(app);
+        }
     }
 });

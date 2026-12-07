@@ -6,7 +6,9 @@ const historyQuestions = {
             optionsRU: ['1937', '1939', '1941', '1945'],
             optionsEN: ['1937', '1939', '1941', '1945'],
             correctIndex: 1,
-            points: 10
+            points: 10,
+            explanationRU: "В сентябре 1939 года Германия вторглась в Польшу; Франция и Великобритания объявили Германии войну.",
+            explanationEN: "Germany invaded Poland in September 1939; France and the United Kingdom then declared war on Germany."
         },
         {
             questionRU: 'Кто был первым президентом США?',
@@ -14,7 +16,9 @@ const historyQuestions = {
             optionsRU: ['Томас Джефферсон', 'Джордж Вашингтон', 'Авраам Линкольн', 'Джон Адамс'],
             optionsEN: ['Thomas Jefferson', 'George Washington', 'Abraham Lincoln', 'John Adams'],
             correctIndex: 1,
-            points: 10
+            points: 10,
+            explanationRU: "Вашингтон вступил в должность в 1789 году и оставался президентом два срока.",
+            explanationEN: "Washington took office in 1789 and served two terms."
         },
         {
             questionRU: 'Как назывались корабли первой экспедиции Колумба через Атлантику в 1492 году?',
@@ -22,7 +26,9 @@ const historyQuestions = {
             optionsRU: ['Санта-Мария, Пинта, Нинья', 'Титаник, Олимп, Британик', 'Виктория, Тринидад, Санта', 'Мэйфлауэр, Баунти, Эндевор'],
             optionsEN: ['Santa Maria, Pinta, Nina', 'Titanic, Olympic, Britannic', 'Victoria, Trinidad, Santa', 'Mayflower, Bounty, Endeavour'],
             correctIndex: 0,
-            points: 10
+            points: 10,
+            explanationRU: "«Санта-Мария» была флагманом экспедиции, а «Пинта» и «Нинья» сопровождали её.",
+            explanationEN: "The Santa María was the flagship, accompanied by the Pinta and the Niña."
         },
         {
             "questionRU": "В какой древней цивилизации строили пирамиды Гизы?",
@@ -92,7 +98,9 @@ const historyQuestions = {
             optionsRU: ['Золотой век', 'Просвещённый абсолютизм', 'Серебряный век', 'Эпоха реформ'],
             optionsEN: ['Golden Age', 'Enlightened Absolutism', 'Silver Age', 'Reform Era'],
             correctIndex: 1,
-            points: 20
+            points: 20,
+            explanationRU: "Так историки называют попытку соединить идеи Просвещения с сохранением самодержавной власти.",
+            explanationEN: "The term describes attempts to combine Enlightenment ideas with the preservation of autocratic rule."
         },
         {
             questionRU: 'В каком году была подписана Великая хартия вольностей?',
@@ -110,7 +118,9 @@ const historyQuestions = {
             optionsRU: ['Нил Армстронг', 'Юрий Гагарин', 'Джон Гленн', 'Валентина Терешкова'],
             optionsEN: ['Neil Armstrong', 'Yuri Gagarin', 'John Glenn', 'Valentina Tereshkova'],
             correctIndex: 1,
-            points: 20
+            points: 20,
+            explanationRU: "Юрий Гагарин облетел Землю на корабле «Восток-1» 12 апреля 1961 года.",
+            explanationEN: "Yuri Gagarin orbited Earth aboard Vostok 1 on April 12, 1961."
         },
         {
             "questionRU": "Какой документ 1215 года ограничил власть английского короля?",
@@ -180,7 +190,9 @@ const historyQuestions = {
             optionsRU: ['Парижский', 'Версальский', 'Брестский', 'Потсдамский'],
             optionsEN: ['Paris', 'Versailles', 'Brest', 'Potsdam'],
             correctIndex: 1,
-            points: 30
+            points: 30,
+            explanationRU: "Германия и державы-победительницы подписали договор в Версале 28 июня 1919 года.",
+            explanationEN: "Germany and the victorious powers signed the treaty at Versailles on June 28, 1919."
         },
         {
             questionRU: 'Как назывался мирный договор, завершивший Тридцатилетнюю войну в 1648 году?',

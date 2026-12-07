@@ -5,11 +5,15 @@ on:
     branches: [refactor/foundation-stability]
     paths:
       - 'app/**'
+      - 'previews/**'
+      - 'scripts/media-round-preview.mjs'
       - 'index.html'
       - 'manifest.json'
       - 'sw.js'
       - 'scripts/browser-preview.mjs'
       - 'scripts/quiz-flow-preview.mjs'
+      - 'scripts/pwa-preview.mjs'
+      - 'offline.html'
       - '.github/workflows/visual-preview.yml'
   pull_request:
     branches: [main]
@@ -36,6 +40,8 @@ jobs:
           python3 -m http.server 8765 --bind 127.0.0.1 >/dev/null 2>&1 &
           node scripts/browser-preview.mjs
           node scripts/quiz-flow-preview.mjs
+          node scripts/media-round-preview.mjs
+          node scripts/pwa-preview.mjs
       - name: Save actual browser screenshots
         if: always()
         uses: actions/upload-artifact@v4

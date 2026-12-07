@@ -1,5 +1,5 @@
 import { getState, setState } from '../../store/state.js';
-import { auth, db, doc, getDoc, setDoc, collection, query, where, getDocs, serverTimestamp } from '../../firebase-config.js';
+import { auth, db, doc, getDoc, setDoc, collection, query, where, limit, getDocs, serverTimestamp } from '../../firebase-config.js';
 import { renderPublicProfile, loadProfile } from './public-profile.js';
 import { directoryCollection } from './profile-read-source.js';
 import { isProfileTimeZonePreviewEnabled, isValidIanaTimeZone } from './profile-timezone-settings.js';
@@ -79,7 +79,7 @@ export function attachProfileListeners() {
         statusDiv.innerHTML = '🔍 Проверяем...';
         try {
             const usersRef = collection(db, directoryCollection());
-            const q = query(usersRef, where('nicknameLower', '==', nickname.toLowerCase()));
+            const q = query(usersRef, where('nicknameLower', '==', nickname.toLowerCase()), limit(1));
             const snap = await getDocs(q);
             if (snap.empty) {
                 statusDiv.className = 'nickname-status success';

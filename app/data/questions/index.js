@@ -1,3 +1,4 @@
+import { applyEditorialRevisions } from './packs/editorial-revisions.js';
 import scienceQuestions from './science.js';
 import historyQuestions from './history.js';
 import sportsQuestions from './sports.js';
@@ -31,7 +32,7 @@ import spaceQuestions from './space.js';
  *   points: 10        // Очки за правильный ответ
  * }
  */
-const allQuestions = {
+const originalQuestions = {
     science: {
         nameRU: 'Наука',
         nameEN: 'Science',
@@ -117,6 +118,9 @@ const allQuestions = {
         ...spaceQuestions
     }
 };
+
+const { active: allQuestions, retired: retiredQuestionBank } = applyEditorialRevisions(originalQuestions);
+export { retiredQuestionBank };
 
 /**
  * Получить вопросы по категории и сложности

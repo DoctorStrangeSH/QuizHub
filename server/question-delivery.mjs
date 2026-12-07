@@ -1,4 +1,5 @@
 import { createHash, randomInt } from 'node:crypto';
+import { mixedQuestionOrder } from '../app/data/questions/mixed-order.js';
 
 // Intended for a trusted backend process ONLY. Never import the answer-key
 // catalog into a browser bundle when server-authoritative quizzes go live.
@@ -7,7 +8,7 @@ function stableId(category, difficulty, question) {
     return createHash('sha256').update(identity).digest('hex').slice(0, 24);
 }
 
-export function buildQuestionCatalog(categories) {
+export function buildQuestionCatalog(categories, { retiredBank } = {}) {
     if (!categories || typeof categories !== 'object' || Array.isArray(categories)) {
         throw new Error('INVALID_CATALOG');
     }
@@ -35,6 +36,13 @@ export function buildQuestionCatalog(categories) {
             }
         }
     }
+    if (retiredBank) {
+        for (const [id, question] of buildQuestionCatalog(retiredBank)) {
+            if (catalog.has(id)) throw new Error('RETIRED_QUESTION_ID_REUSED');
+            // Keep old questions available only to resume stored sessions.
+            catalog.set(id, { ...question, retired: true });
+        }
+    }
     return catalog;
 }
 
@@ -44,9 +52,10 @@ export function selectQuestions(catalog, { category = 'all', difficulty, count }
         throw new Error('INVALID_SELECTION');
     }
     const eligible = [...catalog.values()].filter(q =>
-        q.difficulty === difficulty && (category === 'all' || q.category === category)
+        !q.retired && q.difficulty === difficulty && (category === 'all' || q.category === category)
     );
     if (eligible.length < count) throw new Error('NOT_ENOUGH_QUESTIONS');
+    if (category === 'all') return mixedQuestionOrder(eligible, randomInt).slice(0, count);
     // Fisher-Yates with cryptographic randomness on the server.
     for (let i = 0; i < count; i++) {
         const swap = i + randomInt(eligible.length - i);

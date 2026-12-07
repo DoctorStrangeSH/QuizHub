@@ -55,10 +55,11 @@ The following is a repository-derived inventory, not proof that documents curren
 | `achievementFacts/{uid}` | Trusted achievement facts | Yes |
 | `achievementUnlockReceipts/{uid}/unlocks/{achievementId}` | Idempotent achievement receipts | Yes |
 | `shopPurchaseRequests/{uid}/requests/{operationId}` | Idempotent shop purchase receipts | Yes |
+| `accountLedger/{uid}/entries/{entryId}` | Append-only history of trusted rewards, purchases, refunds and achievements | Yes, even when the parent account-ledger document is absent |
 | `publicProfiles/{uid}` | Public allowlisted profile projection | Rebuildable from validated private profiles |
 | `nicknameClaims/{normalized}` | Unique nickname reservation | Rebuildable only after collision audit |
 
-The migration manifest now includes the previously omitted `dailyLoginClaims` and `shopPurchaseRequests` receipt paths as protected collections. This prevents a future preservation check from silently ignoring idempotency state.
+The migration manifest protects both the idempotency receipts (`dailyLoginClaims`, `shopPurchaseRequests`) and `accountLedgerEntries`. A rehearsal missing the ledger cannot be accepted as complete. This inventory does not prove which documents exist in production.
 
 ## 4. Index/query observations
 

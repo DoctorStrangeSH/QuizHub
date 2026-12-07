@@ -31,6 +31,10 @@ jobs:
         run: |
           npm install --no-save --no-audit --no-fund playwright@1.58.2
           npx playwright install --with-deps chromium
+      - name: Build and verify the standalone offline playtest
+        run: |
+          node scripts/build-offline-playtest.mjs
+          node scripts/offline-playtest-smoke.mjs
       - name: Network and browser tests against isolated Firebase emulators
         env:
           GCLOUD_PROJECT: demo-quizhub
@@ -53,3 +57,20 @@ jobs:
           GOOGLE_CLOUD_PROJECT: demo-quizhub
           CI: 'true'
         run: npx --yes firebase-tools@latest emulators:exec --config firebase.rules-preview.json --project demo-quizhub --only auth,firestore "node --test functions/test-quiz-session-rules-emulator.mjs"
+      - name: Verify profile and chat privacy candidate in separate emulators
+        env:
+          GCLOUD_PROJECT: demo-quizhub
+          GOOGLE_CLOUD_PROJECT: demo-quizhub
+          CI: 'true'
+        run: npx --yes firebase-tools@latest emulators:exec --config firebase.privacy-preview.json --project demo-quizhub --only auth,firestore "node --test functions/test-privacy-cutover-rules-emulator.mjs functions/test-quiz-session-rules-emulator.mjs"
+      - name: Verify server rewards and chat with the privacy rules enabled
+        env:
+          GCLOUD_PROJECT: demo-quizhub
+          GOOGLE_CLOUD_PROJECT: demo-quizhub
+          QUIZHUB_PRIVACY_PREVIEW: '1'
+          CI: 'true'
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 &
+          npx --yes firebase-tools@latest emulators:exec \
+            --config firebase.privacy-preview.json --project demo-quizhub --only auth,firestore,functions \
+            "node --test --test-concurrency=2 tests/firebase-classic-server-browser.test.mjs functions/test-chat-two-account-lifecycle-emulator.mjs functions/test-server-mode-ui-browser.mjs functions/test-quiz-mode-callable-emulator.mjs tests/firebase-daily-challenge-ui-browser.test.mjs tests/firebase-shop-emulator.test.mjs"

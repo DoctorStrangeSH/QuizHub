@@ -20,7 +20,7 @@ export function selectServerDailyQuestions(catalog, date) {
     }
     const chosen = [];
     for (const [difficulty, count] of PLAN) {
-        const pool = [...catalog.values()].filter(question => question.difficulty === difficulty);
+        const pool = [...catalog.values()].filter(question => !question.retired && question.difficulty === difficulty);
         if (pool.length < count) throw new Error('NOT_ENOUGH_DAILY_QUESTIONS');
         pool.sort((a, b) => {
             const rank = q => createHash('sha256').update(date + ':' + difficulty + ':' + q.id).digest('hex');

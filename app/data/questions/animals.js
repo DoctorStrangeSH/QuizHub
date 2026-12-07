@@ -1,3 +1,5 @@
+import expansion from './packs/animals.js';
+
 const animalsQuestions = {
     easy: [
         {
@@ -6,7 +8,9 @@ const animalsQuestions = {
             optionsRU: ['Слон', 'Жираф', 'Страус', 'Лось'],
             optionsEN: ['Elephant', 'Giraffe', 'Ostrich', 'Moose'],
             correctIndex: 1,
-            points: 10
+            points: 10,
+            explanationRU: "Жираф — самое высокое современное наземное животное; особую высоту ему придают длинные ноги и шея.",
+            explanationEN: "The giraffe is the tallest living land animal, owing to its long legs and neck."
         },
         {
             questionRU: 'Какое животное называют "королём зверей"?',
@@ -14,7 +18,9 @@ const animalsQuestions = {
             optionsRU: ['Тигр', 'Лев', 'Медведь', 'Волк'],
             optionsEN: ['Tiger', 'Lion', 'Bear', 'Wolf'],
             correctIndex: 1,
-            points: 10
+            points: 10,
+            explanationRU: "Льва так называют образно; это не научное название и не категория размеров.",
+            explanationEN: "The lion is given this figurative title; it is not a scientific term or a size ranking."
         },
         {
             questionRU: 'К какой группе животных относятся лягушки и саламандры?',
@@ -34,7 +40,9 @@ const animalsQuestions = {
             optionsRU: ['Пингвин', 'Страус', 'Киви', 'Курица'],
             optionsEN: ['Penguin', 'Ostrich', 'Kiwi', 'Chicken'],
             correctIndex: 1,
-            points: 20
+            points: 20,
+            explanationRU: "Страус не летает, но его длинные сильные ноги позволяют быстро бегать.",
+            explanationEN: "An ostrich cannot fly, but its long, powerful legs let it run quickly."
         },
         {
             questionRU: 'Какое летающее млекопитающее использует эхолокацию для ориентации и поиска добычи?',
@@ -52,7 +60,9 @@ const animalsQuestions = {
             optionsRU: ['Стадо', 'Стая', 'Табун', 'Рой'],
             optionsEN: ['Herd', 'Pack', 'Flock', 'Swarm'],
             correctIndex: 1,
-            points: 20
+            points: 20,
+            explanationRU: "Стая волков часто представляет собой семейную группу, а не просто случайное скопление животных.",
+            explanationEN: "A wolf pack is often a family group rather than a random gathering of animals."
         }
     ],
     hard: [
@@ -72,9 +82,15 @@ const animalsQuestions = {
             optionsRU: ['Белка', 'Летучая мышь', 'Лемур', 'Опоссум'],
             optionsEN: ['Squirrel', 'Bat', 'Lemur', 'Opossum'],
             correctIndex: 1,
-            points: 30
+            points: 30,
+            explanationRU: "Летучие мыши способны к активному машущему полёту; белки-летяги лишь планируют.",
+            explanationEN: "Bats are capable of powered flight, whereas flying squirrels only glide."
         }
     ]
 };
 
-export default animalsQuestions;
+export default {
+    easy: [...animalsQuestions.easy, ...expansion.easy],
+    medium: [...animalsQuestions.medium, ...expansion.medium],
+    hard: [...animalsQuestions.hard, ...expansion.hard],
+};

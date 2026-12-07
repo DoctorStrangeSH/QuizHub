@@ -150,4 +150,5 @@ export function attachQuizListeners() {
     if (attachedMode === currentMode) return;
     attachedMode = currentMode;
     currentMode.afterQuestionRendered?.();
+    currentMode.focusQuestion?.();
 }

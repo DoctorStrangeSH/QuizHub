@@ -16,7 +16,8 @@ export class ClassicMode extends BaseMode {
     }
     
     getProgressText() {
-        return `Вопрос ${this.currentIndex + 1}/${this.totalQuestions}`;
+        const label = getState().language === 'en' ? 'Question' : 'Вопрос';
+        return `${label} ${this.currentIndex + 1}/${this.totalQuestions}`;
     }
     
     renderProgressBar() {
@@ -29,7 +30,9 @@ export class ClassicMode extends BaseMode {
     }
     
     getNextButtonText() {
-        return this.currentIndex < this.totalQuestions - 1 ? 'Далее →' : 'Завершить 🏁';
+        const isEN = getState().language === 'en';
+        if (this.currentIndex < this.totalQuestions - 1) return isEN ? 'Next →' : 'Далее →';
+        return isEN ? 'Finish 🏁' : 'Завершить 🏁';
     }
     
     shouldEnd() {
@@ -77,7 +80,7 @@ export class ClassicMode extends BaseMode {
         const homeLabel = isEN ? '← Home' : '← В меню';
         const replayLabel = isEN ? 'Play again ↻' : 'Играть снова ↻';
 
-        resultContainer.innerHTML = `
+        this.renderResult(resultContainer, `
             <div class="quiz-result arcade-result glass-card text-center animate-in">
                 <div class="arcade-result-eyebrow">${eyebrow}</div>
                 <div class="result-icon arcade-result-icon" aria-hidden="true">${icon}</div>
@@ -124,6 +127,6 @@ export class ClassicMode extends BaseMode {
                     <button class="btn-gold" onclick="window.navigateTo('quiz')">${replayLabel}</button>
                 </div>
             </div>
-        `;
+        `);
     }
 }

@@ -1,0 +1,30 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Invite documents are managed only by the project owner. Clients cannot read them.
+    function invited(uid) {
+      return exists(/databases/$(database)/documents/sparkInvites/$(uid));
+    }
+    // Personal records are client-reported; never read this collection for rewards or rankings.
+    match /sparkPlayers/{uid}/records/{mode} {
+      function owner() {
+        return request.auth != null && request.auth.uid == uid;
+      }
+      function validMode() {
+        return mode in ['classic', 'duel', 'survival', 'time', 'daily'];
+      }
+      function validRecord() {
+        let data = request.resource.data;
+        return data.keys().hasOnly(['bestScore', 'updatedAt'])
+          && data.keys().hasAll(['bestScore', 'updatedAt'])
+          && data.bestScore is int && data.bestScore >= 0 && data.bestScore <= 1000000
+          && data.updatedAt == request.time;
+      }
+      allow get: if owner() && invited(uid) && validMode();
+      allow create: if owner() && invited(uid) && validMode() && validRecord();
+      allow update: if owner() && invited(uid) && validMode() && validRecord()
+        && request.resource.data.bestScore > resource.data.bestScore;
+      allow delete: if owner() && invited(uid) && validMode();
+    }
+  }
+}

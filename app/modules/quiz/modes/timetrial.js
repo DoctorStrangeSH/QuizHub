@@ -1,4 +1,5 @@
 import { BaseMode } from './base.js';
+import { getState } from '../../../store/state.js';
 import { increment } from '../../../firebase-config.js';
 import { remainingSeconds } from '../timer.js';
 
@@ -62,11 +63,15 @@ export class TimeTrialMode extends BaseMode {
         }
     }
     
+    getTimerText() {
+        return `⏱️ ${this.timeLeft} ${getState().language === 'en' ? 's' : 'с'}`;
+    }
+
     updateTimerDisplay() {
         const timerEl = document.getElementById('timer-display');
         if (timerEl) {
             const urgent = this.timeLeft <= 5;
-            timerEl.textContent = `⏱️ ${this.timeLeft}с`;
+            timerEl.textContent = this.getTimerText();
             timerEl.className = `timer-display ${urgent ? 'urgent' : ''}`;
         }
         const bar = document.querySelector('.timer-bar-fill');
@@ -77,7 +82,8 @@ export class TimeTrialMode extends BaseMode {
     }
     
     getProgressText() {
-        return `Вопрос ${this.currentIndex + 1}/${this.totalQuestions}`;
+        const label = getState().language === 'en' ? 'Question' : 'Вопрос';
+        return `${label} ${this.currentIndex + 1}/${this.totalQuestions}`;
     }
     
     renderProgressBar() {
@@ -91,7 +97,7 @@ export class TimeTrialMode extends BaseMode {
                     <div class="progress-bar-fill" style="width: ${progress}%"></div>
                 </div>
                 <span id="timer-display" class="timer-display ${urgent ? 'urgent' : ''}">
-                    ⏱️ ${this.timeLeft}с
+                    ${this.getTimerText()}
                 </span>
             </div>
             <div class="timer-bar-wrapper">
@@ -104,12 +110,14 @@ export class TimeTrialMode extends BaseMode {
     
     renderModeSpecificHeader() {
         return `
-            <div class="mode-badge time-badge">⏱️ На время</div>
+            <div class="mode-badge time-badge">⏱️ ${getState().language === 'en' ? 'Time Trial' : 'На время'}</div>
         `;
     }
     
     getNextButtonText() {
-        return this.currentIndex < this.totalQuestions - 1 ? 'Далее →' : 'Завершить 🏁';
+        const isEN = getState().language === 'en';
+        if (this.currentIndex < this.totalQuestions - 1) return isEN ? 'Next →' : 'Далее →';
+        return isEN ? 'Finish 🏁' : 'Завершить 🏁';
     }
     
     onAnswer(isCorrect, points) {
@@ -129,6 +137,7 @@ export class TimeTrialMode extends BaseMode {
         allCards.forEach(c => {
             c.classList.add('answered');
             c.setAttribute('aria-disabled', 'true');
+            c.tabIndex = -1;
             if (c.dataset.correct === 'true') {
                 c.classList.add('correct');
                 c.querySelector('.answer-icon').textContent = '✓';
@@ -163,41 +172,43 @@ export class TimeTrialMode extends BaseMode {
         const resultContainer = document.querySelector('.quiz-container');
         if (!resultContainer) return;
         const isWin = this.correctAnswers >= Math.ceil(this.totalQuestions * 0.7);
-        const coinsEarned = this.saveStatus === 'saving' ? '…' : `+${this.earnedCoins}`;
+        const isEN = getState().language === 'en';
+        const correctLabel = isEN ? 'Correct' : 'Правильно';
+        const coinsEarned = this.saveStatus === 'saved' ? `+${this.earnedCoins}` : this.saveStatus === 'saving' ? '…' : '—';
         
-        resultContainer.innerHTML = `
+        this.renderResult(resultContainer, `
             <div class="quiz-result glass-card text-center animate-in">
                 <div class="result-icon">${isWin ? '⚡' : '⏱️'}</div>
-                <h2 class="text-gradient fw-bold mb-1">Квиз завершён!</h2>
-                <p class="text-secondary mb-3">Правильно: ${this.correctAnswers}/${this.totalQuestions}</p>
+                <h2 class="text-gradient fw-bold mb-1">${isEN ? 'Time Trial complete!' : 'Квиз завершён!'}</h2>
+                <p class="text-secondary mb-3">${correctLabel}: ${this.correctAnswers}/${this.totalQuestions}</p>
                 <div class="result-stats">
                     <div class="row g-3">
                         <div class="col-4">
                             <div class="result-stat">
                                 <span class="result-value text-gradient">${this.correctAnswers}/${this.totalQuestions}</span>
-                                <span class="result-label">Правильно</span>
+                                <span class="result-label">${correctLabel}</span>
                             </div>
                         </div>
                         <div class="col-4">
                             <div class="result-stat">
                                 <span class="result-value text-gold">${this.score}</span>
-                                <span class="result-label">Очки</span>
+                                <span class="result-label">${isEN ? 'Score' : 'Очки'}</span>
                             </div>
                         </div>
                         <div class="col-4">
                             <div class="result-stat">
                                 <span class="result-value coin-color">${coinsEarned}</span>
-                                <span class="result-label">Монет</span>
+                                <span class="result-label">${isEN ? 'Coins' : 'Монет'}</span>
                             </div>
                         </div>
                     </div>
                 </div>
                 ${this.getSaveStatusHTML()}
                 <div class="mt-4 d-flex justify-content-center gap-3 flex-wrap">
-                    <button class="btn-premium" onclick="window.navigateTo('home')">← В меню</button>
-                    <button class="btn-gold" onclick="window.navigateTo('quiz')">Играть снова 🔄</button>
+                    <button class="btn-premium" onclick="window.navigateTo('home')">${isEN ? '← Home' : '← В меню'}</button>
+                    <button class="btn-gold" onclick="window.navigateTo('quiz')">${isEN ? 'Play again 🔄' : 'Играть снова 🔄'}</button>
                 </div>
             </div>
-        `;
+        `);
     }
 }

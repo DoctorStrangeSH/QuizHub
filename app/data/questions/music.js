@@ -6,7 +6,9 @@ const musicQuestions = {
             optionsRU: ['4', '5', '6', '7'],
             optionsEN: ['4', '5', '6', '7'],
             correctIndex: 2,
-            points: 10
+            points: 10,
+            explanationRU: "У стандартной гитары шесть струн; семиструнные и двенадцатиструнные — отдельные разновидности.",
+            explanationEN: "A standard guitar has six strings; seven- and twelve-string guitars are separate varieties."
         },
         {
             questionRU: 'Какой инструмент является королём оркестра?',
@@ -22,7 +24,9 @@ const musicQuestions = {
             optionsRU: ['Элвис Пресли', 'Майкл Джексон', 'Принс', 'Фредди Меркьюри'],
             optionsEN: ['Elvis Presley', 'Michael Jackson', 'Prince', 'Freddie Mercury'],
             correctIndex: 1,
-            points: 10
+            points: 10,
+            explanationRU: "Прозвище «король поп-музыки» закрепилось за Майклом Джексоном, выпустившим Thriller и Bad.",
+            explanationEN: "The nickname King of Pop became associated with Michael Jackson, the artist behind Thriller and Bad."
         },
         {
             "questionRU": "С помощью чего пианист нажимает ноты на фортепиано?",
@@ -92,7 +96,9 @@ const musicQuestions = {
             optionsRU: ['The Rolling Stones', 'The Beatles', 'Queen', 'Led Zeppelin'],
             optionsEN: ['The Rolling Stones', 'The Beatles', 'Queen', 'Led Zeppelin'],
             correctIndex: 1,
-            points: 20
+            points: 20,
+            explanationRU: "The Beatles сформировались в Ливерпуле; в классический состав входили Леннон, Маккартни, Харрисон и Старр.",
+            explanationEN: "The Beatles formed in Liverpool; their best-known lineup was Lennon, McCartney, Harrison and Starr."
         },
         {
             questionRU: 'Какой музыкальный интервал составляет 8 нот?',
@@ -100,7 +106,9 @@ const musicQuestions = {
             optionsRU: ['Квинта', 'Октава', 'Терция', 'Кварта'],
             optionsEN: ['Fifth', 'Octave', 'Third', 'Fourth'],
             correctIndex: 1,
-            points: 20
+            points: 20,
+            explanationRU: "Октава охватывает восемь ступеней при счёте обеих границ: например, от до до следующего до.",
+            explanationEN: "An octave spans eight scale degrees when both ends are counted, for example from C to the next C."
         },
         {
             questionRU: 'Как называется устройство для ритма в музыке?',
@@ -108,7 +116,9 @@ const musicQuestions = {
             optionsRU: ['Тюнер', 'Метроном', 'Камертон', 'Усилитель'],
             optionsEN: ['Tuner', 'Metronome', 'Tuning fork', 'Amplifier'],
             correctIndex: 1,
-            points: 20
+            points: 20,
+            explanationRU: "Метроном даёт регулярные удары, чтобы музыкант мог держать заданный темп.",
+            explanationEN: "A metronome produces regular beats so a musician can keep a steady tempo."
         },
         {
             "questionRU": "Что означает музыкальный термин «форте»?",
@@ -178,7 +188,9 @@ const musicQuestions = {
             optionsRU: ['Моцарт', 'Бетховен', 'Бах', 'Шопен'],
             optionsEN: ['Mozart', 'Beethoven', 'Bach', 'Chopin'],
             correctIndex: 1,
-            points: 30
+            points: 30,
+            explanationRU: "Прозвище закрепилось за Сонатой для фортепиано № 14 Бетховена, опус 27 № 2.",
+            explanationEN: "The nickname refers to Beethoven’s Piano Sonata No. 14, Op. 27 No. 2."
         },
         {
             questionRU: 'Какой стиль музыки зародился в Новом Орлеане?',
@@ -186,7 +198,9 @@ const musicQuestions = {
             optionsRU: ['Блюз', 'Джаз', 'Рок-н-ролл', 'Кантри'],
             optionsEN: ['Blues', 'Jazz', 'Rock and Roll', 'Country'],
             correctIndex: 1,
-            points: 30
+            points: 30,
+            explanationRU: "Новый Орлеан стал одним из главных мест становления раннего джаза, где встречались разные музыкальные традиции.",
+            explanationEN: "New Orleans was a key birthplace of early jazz, where several musical traditions came together."
         },
         {
             "questionRU": "Какой композитор написал цикл «Времена года» из четырёх скрипичных концертов?",

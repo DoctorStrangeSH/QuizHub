@@ -1,6 +1,6 @@
 import { getState } from '../../store/state.js';
 import { directoryCollection, profileCollectionForViewer, projectDirectoryProfile } from '../profile/profile-read-source.js';
-import { auth, db, doc, getDoc, updateDoc, collection, query, where, getDocs, arrayUnion, arrayRemove, getFunctions, connectFunctionsEmulator, httpsCallable } from '../../firebase-config.js';
+import { auth, db, doc, getDoc, updateDoc, collection, query, where, limit, getDocs, arrayUnion, arrayRemove, getFunctions, connectFunctionsEmulator, httpsCallable } from '../../firebase-config.js';
 import { createFirebaseFriendInvoker } from './firebase-friend-invoker.js';
 import { createFriendshipClient } from './friendship-client.js';
 
@@ -183,7 +183,7 @@ function setupSearch(user) {
         if (!q) return;
         resultsDiv.innerHTML = '<p class="text-secondary small">Поиск...</p>';
         const usersRef = collection(db, directoryCollection());
-        const qQuery = query(usersRef, where('nicknameLower', '>=', q), where('nicknameLower', '<=', q + '\uf8ff'));
+        const qQuery = query(usersRef, where('nicknameLower', '>=', q), where('nicknameLower', '<=', q + '\uf8ff'), limit(50));
         let snapshot;
         try { snapshot = await getDocs(qQuery); }
         catch (error) { console.error('Ошибка поиска игроков:', error); resultsDiv.innerHTML = '<p class="text-secondary small">Не удалось выполнить поиск. Попробуйте ещё раз.</p>'; return; }

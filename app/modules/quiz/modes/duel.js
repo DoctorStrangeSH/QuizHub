@@ -34,19 +34,20 @@ export class DuelMode extends BaseMode {
     }
     
     getProgressText() {
-        return `⚔️ Раунд ${this.currentRound + 1}/${this.totalQuestions}`;
+        const label = getState().language === 'en' ? 'Round' : 'Раунд';
+        return `⚔️ ${label} ${this.currentRound + 1}/${this.totalQuestions}`;
     }
     
     renderProgressBar() {
         return `
             <div class="duel-score-bar">
                 <div class="duel-player">
-                    <span>😎 Вы</span>
+                    <span>${this.modeArt?.('player') ?? '😎'} ${getState().language === 'en' ? 'You' : 'Вы'}</span>
                     <span class="duel-score">${this.playerScore}</span>
                 </div>
                 <div class="duel-vs">VS</div>
                 <div class="duel-ai">
-                    <span>🤖 ИИ</span>
+                    <span>${this.modeArt?.('ai') ?? '🤖'} ${getState().language === 'en' ? 'AI' : 'ИИ'}</span>
                     <span class="duel-score">${this.aiScore}</span>
                 </div>
             </div>
@@ -55,12 +56,14 @@ export class DuelMode extends BaseMode {
     
     renderModeSpecificHeader() {
         return `
-            <div class="mode-badge duel-badge">⚔️ Дуэль с ИИ</div>
+            <div class="mode-badge duel-badge">⚔️ ${getState().language === 'en' ? 'AI Duel' : 'Дуэль с ИИ'}</div>
         `;
     }
     
     getNextButtonText() {
-        return this.currentRound < this.totalQuestions - 1 ? 'Следующий раунд →' : 'Завершить дуэль 🏁';
+        const isEN = getState().language === 'en';
+        if (this.currentRound < this.totalQuestions - 1) return isEN ? 'Next round →' : 'Следующий раунд →';
+        return isEN ? 'Finish duel 🏁' : 'Завершить дуэль 🏁';
     }
     
     handlePlayerAnswer(el) {
@@ -74,6 +77,7 @@ export class DuelMode extends BaseMode {
         allCards.forEach(c => {
             c.classList.add('answered');
             c.setAttribute('aria-disabled', 'true');
+            c.tabIndex = -1;
         });
         el.classList.add('selected');
         el.setAttribute('aria-pressed', 'true');
@@ -111,6 +115,11 @@ export class DuelMode extends BaseMode {
             this.aiCorrect++;
         }
         
+        const playerScore = document.querySelector('.duel-player .duel-score');
+        const aiScore = document.querySelector('.duel-ai .duel-score');
+        if (playerScore) playerScore.textContent = this.playerScore;
+        if (aiScore) aiScore.textContent = this.aiScore;
+
         // Avoid orphaned callbacks after leaving the quiz.
         this.roundResultTimeout = setTimeout(() => {
             this.roundResultTimeout = null;
@@ -126,21 +135,27 @@ export class DuelMode extends BaseMode {
         nextContainer.classList.add('animate-in');
         
         // Показываем результат раунда
+        const isEN = getState().language === 'en';
+        const correct = isEN ? '✓ Correct' : '✓ Верно';
+        const wrong = isEN ? '✗ Wrong' : '✗ Мимо';
         const resultDiv = document.createElement('div');
+        const you = isEN ? 'You' : 'Вы';
+        const opponent = isEN ? 'AI' : 'ИИ';
+        this.announceOutcome(`${you}: ${(playerCorrect ? correct : wrong).slice(2)}. ${opponent}: ${(aiCorrect ? correct : wrong).slice(2)}.`);
         resultDiv.className = 'duel-round-result glass-card animate-in mt-3';
         resultDiv.innerHTML = `
             <div class="d-flex justify-content-around align-items-center">
                 <div class="text-center">
-                    <span class="duel-result-icon">😎</span>
+                    <span class="duel-result-icon">${this.modeArt?.('player') ?? '😎'} <span class="visually-hidden">${isEN ? 'You' : 'Вы'}: </span></span>
                     <span class="d-block ${playerCorrect ? 'text-success' : 'text-danger'}">
-                        ${playerCorrect ? '✓ Верно' : '✗ Мимо'}
+                        ${playerCorrect ? correct : wrong}
                     </span>
                 </div>
                 <span class="text-secondary">VS</span>
                 <div class="text-center">
-                    <span class="duel-result-icon">🤖</span>
+                    <span class="duel-result-icon">${this.modeArt?.('ai') ?? '🤖'} <span class="visually-hidden">${isEN ? 'AI' : 'ИИ'}: </span></span>
                     <span class="d-block ${aiCorrect ? 'text-success' : 'text-danger'}">
-                        ${aiCorrect ? '✓ Верно' : '✗ Мимо'}
+                        ${aiCorrect ? correct : wrong}
                     </span>
                 </div>
             </div>
@@ -186,14 +201,15 @@ export class DuelMode extends BaseMode {
         if (this.isDisposed) return;
         const resultContainer = document.querySelector('.quiz-container');
         if (!resultContainer) return;
-        const coinsEarned = this.saveStatus === 'saving' ? '…' : `+${this.earnedCoins}`;
+        const isEN = getState().language === 'en';
+        const coinsEarned = this.saveStatus === 'saved' ? `+${this.earnedCoins}` : this.saveStatus === 'saving' ? '…' : '—';
         
         let emoji, title;
-        if (isDraw) { emoji = '🤝'; title = 'Ничья!'; }
-        else if (playerWon) { emoji = '🏆'; title = 'Победа!'; }
-        else { emoji = '🤖'; title = 'ИИ победил!'; }
+        if (isDraw) { emoji = '🤝'; title = isEN ? 'Draw!' : 'Ничья!'; }
+        else if (playerWon) { emoji = '🏆'; title = isEN ? 'Victory!' : 'Победа!'; }
+        else { emoji = '🤖'; title = isEN ? 'AI wins!' : 'ИИ победил!'; }
         
-        resultContainer.innerHTML = `
+        this.renderResult(resultContainer, `
             <div class="quiz-result glass-card text-center animate-in">
                 <div class="result-icon">${emoji}</div>
                 <h2 class="text-gradient fw-bold mb-1">${title}</h2>
@@ -202,23 +218,23 @@ export class DuelMode extends BaseMode {
                         <div class="text-center">
                             <span class="fs-3">😎</span>
                             <h3 class="text-gradient">${this.playerScore}</h3>
-                            <span class="text-secondary small">Вы (${this.playerCorrect}/${this.totalQuestions})</span>
+                            <span class="text-secondary small">${isEN ? 'You' : 'Вы'} (${this.playerCorrect}/${this.totalQuestions})</span>
                         </div>
                         <span class="fs-3 text-secondary">:</span>
                         <div class="text-center">
                             <span class="fs-3">🤖</span>
                             <h3 class="text-gold">${this.aiScore}</h3>
-                            <span class="text-secondary small">ИИ (${this.aiCorrect}/${this.totalQuestions})</span>
+                            <span class="text-secondary small">${isEN ? 'AI' : 'ИИ'} (${this.aiCorrect}/${this.totalQuestions})</span>
                         </div>
                     </div>
                 </div>
                 <p class="mt-3">${coinsEarned} 🪙</p>
                 ${this.getSaveStatusHTML()}
                 <div class="mt-4 d-flex justify-content-center gap-3 flex-wrap">
-                    <button class="btn-premium" onclick="window.navigateTo('home')">← В меню</button>
-                    <button class="btn-gold" onclick="window.navigateTo('quiz')">Реванш 🔄</button>
+                    <button class="btn-premium" onclick="window.navigateTo('home')">${isEN ? '← Home' : '← В меню'}</button>
+                    <button class="btn-gold" onclick="window.navigateTo('quiz')">${isEN ? 'Rematch 🔄' : 'Реванш 🔄'}</button>
                 </div>
             </div>
-        `;
+        `);
     }
 }

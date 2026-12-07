@@ -6,8 +6,11 @@ const base = readFileSync(new URL('../app/modules/quiz/modes/base.js', import.me
 const theme = readFileSync(new URL('../app/styles/midnight-arcade.css', import.meta.url), 'utf8');
 
 test('question markup includes a dedicated accessible answer outcome', () => {
-  assert.match(base, /id="answer-feedback"[^>]*role="status"[^>]*aria-live="polite"[^>]*hidden/);
+  assert.match(base, /id="quiz-announcement"[^>]*role="status"[^>]*aria-live="polite"[^>]*aria-atomic="true"/);
   assert.match(base, /data-live-score/);
+  assert.match(base, /this\.announceOutcome\(message\.textContent\)/);
+  assert.match(base, /id="answer-explanation"[^>]*tabindex="0"[^>]*aria-labelledby=/);
+  assert.match(base, /c\.tabIndex = -1/);
   assert.match(base, /this\.showAnswerFeedback\(isCorrect, this\.score - previousScore\)/);
 });
 

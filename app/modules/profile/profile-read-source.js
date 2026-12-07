@@ -5,8 +5,18 @@ import { buildPublicProfile } from './public-profile-data.js';
 // have been verified against all profile/friends/leaderboard queries.
 export const PUBLIC_PROFILE_READS_ENABLED = false;
 
-export function directoryCollection() {
-    return PUBLIC_PROFILE_READS_ENABLED ? 'publicProfiles' : 'users';
+// Mirror the Firebase SDK's loopback-only switch. The release flag above
+// stays off; a query string on an actual site can never opt into this path.
+export function isPublicProfileEmulatorPreview(location = globalThis.location) {
+    if (!location || !['localhost', '127.0.0.1'].includes(location.hostname)) return false;
+    const params = new URLSearchParams(location.search);
+    return params.get('firebaseEmulator') === '1' && params.get('publicProfilePreview') === '1';
+}
+
+export function directoryCollection(location = globalThis.location) {
+    return PUBLIC_PROFILE_READS_ENABLED || isPublicProfileEmulatorPreview(location)
+        ? 'publicProfiles'
+        : 'users';
 }
 
 export function profileCollectionForViewer(viewerUid, targetUid) {

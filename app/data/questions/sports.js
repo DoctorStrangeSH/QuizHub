@@ -1,3 +1,5 @@
+import expansion from './packs/sports.js';
+
 const sportsQuestions = {
     easy: [
         {
@@ -6,7 +8,9 @@ const sportsQuestions = {
             optionsRU: ['9', '10', '11', '12'],
             optionsEN: ['9', '10', '11', '12'],
             correctIndex: 2,
-            points: 10
+            points: 10,
+            explanationRU: "По правилам футбола одновременно от команды могут играть не более 11 человек, включая вратаря.",
+            explanationEN: "Under the Laws of the Game, a team fields at most 11 players, including a goalkeeper."
         },
         {
             questionRU: 'В каком виде спорта используется шайба?',
@@ -14,7 +18,9 @@ const sportsQuestions = {
             optionsRU: ['Футбол', 'Хоккей', 'Баскетбол', 'Теннис'],
             optionsEN: ['Football', 'Hockey', 'Basketball', 'Tennis'],
             correctIndex: 1,
-            points: 10
+            points: 10,
+            explanationRU: "В хоккее с шайбой игроки направляют плоский диск клюшками в ворота соперника.",
+            explanationEN: "In ice hockey, players use sticks to send a flat puck into the opposing goal."
         },
         {
             questionRU: 'Как называется площадка для игры в теннис?',
@@ -22,7 +28,9 @@ const sportsQuestions = {
             optionsRU: ['Поле', 'Корт', 'Ринг', 'Трек'],
             optionsEN: ['Field', 'Court', 'Ring', 'Track'],
             correctIndex: 1,
-            points: 10
+            points: 10,
+            explanationRU: "Сетка делит корт, а нарисованные линии обозначают границы игры и зоны подачи.",
+            explanationEN: "A net divides the court; the lines mark the boundaries and service boxes."
         }
     ],
     medium: [
@@ -32,7 +40,9 @@ const sportsQuestions = {
             optionsRU: ['1', '2', '3', '4'],
             optionsEN: ['1', '2', '3', '4'],
             correctIndex: 2,
-            points: 20
+            points: 20,
+            explanationRU: "Три очка дают за попадание при броске с трёхочковой зоны вне дуги.",
+            explanationEN: "A successful shot taken from the three-point area beyond the arc is worth three points."
         },
         {
             questionRU: 'Какая страна выиграла ЧМ по футболу в 2018 году?',
@@ -40,7 +50,9 @@ const sportsQuestions = {
             optionsRU: ['Германия', 'Бразилия', 'Франция', 'Аргентина'],
             optionsEN: ['Germany', 'Brazil', 'France', 'Argentina'],
             correctIndex: 2,
-            points: 20
+            points: 20,
+            explanationRU: "В финале чемпионата мира 2018 года Франция обыграла Хорватию со счётом 4:2.",
+            explanationEN: "France defeated Croatia 4–2 in the 2018 World Cup final."
         }
     ],
     hard: [
@@ -50,9 +62,15 @@ const sportsQuestions = {
             optionsRU: ['Усэйн Болт', 'Майкл Фелпс', 'Лариса Латынина', 'Карл Льюис'],
             optionsEN: ['Usain Bolt', 'Michael Phelps', 'Larisa Latynina', 'Carl Lewis'],
             correctIndex: 1,
-            points: 30
+            points: 30,
+            explanationRU: "Американский пловец Майкл Фелпс завершил олимпийскую карьеру с 23 золотыми медалями.",
+            explanationEN: "American swimmer Michael Phelps finished his Olympic career with 23 gold medals."
         }
     ]
 };
 
-export default sportsQuestions;
+export default {
+    easy: [...sportsQuestions.easy, ...expansion.easy],
+    medium: [...sportsQuestions.medium, ...expansion.medium],
+    hard: [...sportsQuestions.hard, ...expansion.hard],
+};

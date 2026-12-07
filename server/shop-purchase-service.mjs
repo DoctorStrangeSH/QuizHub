@@ -39,6 +39,8 @@ export function createShopPurchaseService({ store, catalog = getAllItems(), now 
                     if (previous.itemId !== itemId) throw new Error('IDEMPOTENCY_KEY_REUSED');
                     return { ...previous, alreadyPurchased: true };
                 }
+                // Consumables cannot be purchased until they can actually be used.
+                if (item.type === 'bonus' && item.duration === 0) throw new Error('UNSUPPORTED_SHOP_ITEM');
                 const user = await tx.getUser(uid);
                 if (!user) throw new Error('USER_NOT_FOUND');
                 const balance = validBalance(user.coins ?? 0);
