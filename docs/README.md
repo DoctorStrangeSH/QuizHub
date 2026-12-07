@@ -12,6 +12,7 @@
 | [ECONOMY_SECURITY.md](ECONOMY_SECURITY.md) | Границы доверия, защита наград и миграция экономики |
 | [FIREBASE_FUNCTIONS_HANDOFF.md](FIREBASE_FUNCTIONS_HANDOFF.md) | Локальная разработка и передача Firebase Functions |
 | [AUTH_RELEASE_CHECKLIST.md](AUTH_RELEASE_CHECKLIST.md) | Проверки авторизации перед выпуском |
+| [RELEASE_WEB.md](RELEASE_WEB.md) | Публикация обновлений GitHub Pages и отдельного Spark-предпросмотра |
 
 ## Архитектура
 

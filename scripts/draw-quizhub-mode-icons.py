@@ -104,15 +104,8 @@ def player():
     g.rect((4,17.1,20,20),1.4,g.accent)
     return g
 
-def brand():
-    g = Glyph('#c4b5ff','#806ecc','#f0e9ff')
-    g.oval((3.5,3.5,19.5,19.5),g.accent)
-    g.oval((6.5,6.5,16.5,16.5),CUT)
-    g.line([(13.6,13.6),(20.3,20.3)],2.55,g.light)
-    return g
-
 out=Path(__file__).parent / "offline-playtest" / "mode-icons.json"
 out.write_text(json.dumps({key: fn().export() for key,fn in {
     "classic":classic, "duel":duel, "survival":survival, "time":time_trial,
-    "daily":daily, "ai":ai, "player":player, "brand":brand,
+    "daily":daily, "ai":ai, "player":player,
 }.items()}, separators=(",",":"))+"\n", encoding="utf-8")

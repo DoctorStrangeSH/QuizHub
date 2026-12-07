@@ -109,7 +109,7 @@ export function renderAuth() {
             </section>
             <div class="auth-card glass-card animate-in">
                 <div class="auth-header">
-                    <div class="auth-logo mb-3"><img class="auth-logo-image" src="./app/assets/art/quizhub-compass.png" alt="" aria-hidden="true" /></div>
+                    <div class="auth-logo mb-3"><img class="auth-logo-image" src="./app/assets/pwa/icon-192.png" alt="" aria-hidden="true" /></div>
                     <h1 class="text-gradient fw-bold mb-2">${t.title || 'QuizHub'}</h1>
                     <p class="text-secondary">${t.subtitle || ''}</p>
                 </div>

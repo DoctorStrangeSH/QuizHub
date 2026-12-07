@@ -1,10 +1,10 @@
-const CACHE_NAME = 'quizhub-v8';
+const CACHE_NAME = 'quizhub-v9';
 const SCOPE = new URL(self.registration.scope);
 const scoped = (path) => new URL(path, SCOPE).href;
 const OFFLINE_PAGE = scoped('offline.html');
 const CORE_ASSETS = [
     'manifest.json', 'app/styles/themes.css', 'app/styles/main.css',
-    'app/styles/midnight-arcade.css', 'app/assets/quizhub-mark.svg',
+    'app/styles/midnight-arcade.css', 'app/assets/pwa/favicon.png',
     'app/assets/pwa/icon-192.png', 'app/assets/pwa/icon-512.png',
     'app/assets/pwa/icon-maskable-512.png', 'app/locales/ru.json', 'app/locales/en.json'
 ].map(scoped);
@@ -13,8 +13,8 @@ self.addEventListener('install', (event) => {
     event.waitUntil(
         caches.open(CACHE_NAME).then(async (cache) => {
             // Keep the previous worker if this revision cannot show the offline page.
-            await cache.add(OFFLINE_PAGE);
-            await Promise.allSettled(CORE_ASSETS.map((url) => cache.add(url)));
+            await cache.add(new Request(OFFLINE_PAGE, { cache: 'reload' }));
+            await Promise.allSettled(CORE_ASSETS.map((url) => cache.add(new Request(url, { cache: 'reload' }))));
             await self.skipWaiting();
         })
     );
