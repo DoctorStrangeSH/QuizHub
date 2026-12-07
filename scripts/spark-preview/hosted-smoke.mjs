@@ -13,6 +13,7 @@ try {
     });
     page.on('pageerror', e => errors.push(e.message));
     await page.goto(url);
+    await page.locator('#spark-account summary').click();
     await page.locator('#spark-account [role=status]').filter({ hasText: /Тестовый вход недоступен/ }).waitFor();
     assert.equal(await page.locator('#spark-account form').isVisible(), false);
     assert.equal(await page.locator('#spark-account [value=register]').count(), 0);

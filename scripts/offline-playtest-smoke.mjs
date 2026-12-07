@@ -32,7 +32,11 @@ try {
                 await page.goto(url);
                 if (locale === 'en') await page.locator('#offline-language').selectOption('en');
                 assert.equal(await page.locator('html').getAttribute('lang'), locale);
-                await page.locator('[name=mode]').selectOption(mode);
+                const card = page.locator(`[name=mode][value="${mode}"]`);
+                await card.check();
+                const icon = page.locator(`.arcade-mode[data-mode="${mode}"] img`);
+                assert.ok(await icon.evaluate(img => img.complete && img.naturalWidth === 144 && img.src.startsWith('data:image/png;base64,')));
+                assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 2), false);
                 await page.locator('#offline-options button').click();
                 const title = page.locator('.question-text');
                 const next = page.locator('#next-btn-container button');
@@ -50,13 +54,14 @@ try {
                 }
                 const result = page.locator('.quiz-result');
                 await result.waitFor();
+                assert.equal(await result.locator('.arcade-result-mode').count(), 1);
                 assert.ok((await result.locator('h2').innerText()).trim().length > 0);
                 assert.doesNotMatch(await result.innerText(), /Rewards saved|Награды сохранены/);
                 assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 2), false);
                 if (mode === 'daily') assert.match(await result.innerText(), /Practice result only|Только тренировочный результат/);
                 await page.locator('#offline-home').click();
                 await page.locator('#offline-options button').waitFor();
-                assert.equal(await page.locator('#offline-options [name=mode]').inputValue(), mode);
+                assert.equal(await page.locator('#offline-options [name=mode]:checked').inputValue(), mode);
                 assert.deepEqual(errors, []);
                 assert.deepEqual(remote, []);
                 await page.close();

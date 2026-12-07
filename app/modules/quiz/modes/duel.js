@@ -42,12 +42,12 @@ export class DuelMode extends BaseMode {
         return `
             <div class="duel-score-bar">
                 <div class="duel-player">
-                    <span>😎 ${getState().language === 'en' ? 'You' : 'Вы'}</span>
+                    <span>${this.modeArt?.('player') ?? '😎'} ${getState().language === 'en' ? 'You' : 'Вы'}</span>
                     <span class="duel-score">${this.playerScore}</span>
                 </div>
                 <div class="duel-vs">VS</div>
                 <div class="duel-ai">
-                    <span>🤖 ${getState().language === 'en' ? 'AI' : 'ИИ'}</span>
+                    <span>${this.modeArt?.('ai') ?? '🤖'} ${getState().language === 'en' ? 'AI' : 'ИИ'}</span>
                     <span class="duel-score">${this.aiScore}</span>
                 </div>
             </div>
@@ -146,14 +146,14 @@ export class DuelMode extends BaseMode {
         resultDiv.innerHTML = `
             <div class="d-flex justify-content-around align-items-center">
                 <div class="text-center">
-                    <span class="duel-result-icon">😎 <span class="visually-hidden">${isEN ? 'You' : 'Вы'}: </span></span>
+                    <span class="duel-result-icon">${this.modeArt?.('player') ?? '😎'} <span class="visually-hidden">${isEN ? 'You' : 'Вы'}: </span></span>
                     <span class="d-block ${playerCorrect ? 'text-success' : 'text-danger'}">
                         ${playerCorrect ? correct : wrong}
                     </span>
                 </div>
                 <span class="text-secondary">VS</span>
                 <div class="text-center">
-                    <span class="duel-result-icon">🤖 <span class="visually-hidden">${isEN ? 'AI' : 'ИИ'}: </span></span>
+                    <span class="duel-result-icon">${this.modeArt?.('ai') ?? '🤖'} <span class="visually-hidden">${isEN ? 'AI' : 'ИИ'}: </span></span>
                     <span class="d-block ${aiCorrect ? 'text-success' : 'text-danger'}">
                         ${aiCorrect ? correct : wrong}
                     </span>

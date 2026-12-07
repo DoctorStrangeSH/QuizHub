@@ -85,8 +85,12 @@ function activate({ panel, label, status, currentMode, config, hosted }) {
             if (version !== revision) return;
             if (score === null) say('Рекорда в выбранном режиме пока нет.', 'No record for this mode yet.');
             else say('Личный рекорд: ' + score, 'Personal best: ' + score);
-        } catch {
-            if (version === revision) say('Не удалось загрузить рекорд.', 'Could not load the record.');
+        } catch (error) {
+            if (version !== revision) return;
+            if (hosted && error?.code === 'permission-denied') say(
+                'Вход выполнен. Для облачных рекордов нужно приглашение; гостевая игра доступна.',
+                'Signed in. An invite is required for cloud records; guest play is still available.');
+            else say('Не удалось загрузить рекорд.', 'Could not load the record.');
         }
     }
     controls();

@@ -52,12 +52,12 @@ if (/@import\b|\burl\s*\(/i.test(css.replace(/\/\*[\s\S]*?\*\//g, ''))) {
     throw new Error('Offline styles must not contain external assets.');
 }
 const foyer = await b64('app/assets/art/quizhub-foyer.webp');
-const icon = await b64('app/assets/pwa/icon-192.png');
+const icon = JSON.parse(await read('scripts/offline-playtest/mode-icons.json', 'utf8')).brand;
 const script = result.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
 const connectPolicy = hosted
     ? "'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com"
     : online ? 'http://127.0.0.1:9099 http://127.0.0.1:8080' : "'none'";
-const account = online ? `<details id="spark-account" data-target="${hosted ? 'hosted' : 'local'}" class="glass-card" open>
+const account = online ? `<details id="spark-account" data-target="${hosted ? 'hosted' : 'local'}" class="glass-card"${hosted ? '' : ' open'}>
   <summary>Личный профиль · онлайн-тест</summary>
   <form${hosted ? ' hidden' : ''}>
     <label for="spark-email">Тестовая почта</label>
@@ -85,6 +85,7 @@ ${online ? '<style>#spark-account{margin:1rem auto;padding:1rem;width:min(92%,65
 <body>
 <header class="offline-top">
   <div class="offline-brand"><img alt="" src="data:image/png;base64,${icon}"><div><strong>QuizHub</strong><small id="offline-tag"></small></div></div>
+  <span id="arcade-round-mode" class="arcade-round-mode" hidden></span>
   <button type="button" class="btn-premium offline-actions" id="offline-home" hidden>В меню</button>
   <label><span id="offline-language-label">Язык</span><select id="offline-language"><option value="ru">Русский</option><option value="en">English</option></select></label>
 </header>

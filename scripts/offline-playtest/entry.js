@@ -1,3 +1,4 @@
+import art from './mode-icons.json';
 import { mountPreview } from 'quizhub-account';
 import bank from '../../app/data/questions/index.js';
 import { getState, setState } from '../../app/store/state.js';
@@ -12,6 +13,8 @@ const modes = { classic: ClassicMode, duel: DuelMode, survival: SurvivalMode,
     time: TimeTrialMode, daily: DailyChallengeMode };
 const tr = {
     ru: {
+        marquee: 'АРКАДНЫЙ ЗАЛ', choose: 'Выбери режим', setup: 'Настрой раунд', 
+        blurbs: ['Десять вопросов', 'Игрок против ИИ', 'Три жизни', 'Ответы на скорость', 'Новый набор каждый день'],
         subtitle: 'Тестовая сборка без интернета', menu: 'В меню', language: 'Язык',
         headline: 'Один раунд или ещё десять?',
         intro: '945 вопросов в 14 категориях. Выбери режим, тему и сложность.',
@@ -25,6 +28,8 @@ const tr = {
         error: 'Не удалось начать раунд. Попробуй другую категорию или сложность.'
     },
     en: {
+        marquee: 'ARCADE HALL', choose: 'Pick a mode', setup: 'Round settings',
+        blurbs: ['Ten questions', 'Player versus AI', 'Three lives', 'Beat the clock', 'A new set every day'],
         subtitle: 'Offline playtest', menu: 'Menu', language: 'Language',
         headline: 'One round, or ten more?',
         intro: '945 questions across 14 categories. Pick a mode, topic and difficulty.',
@@ -56,6 +61,16 @@ function options(keys, names, current) {
         `<option value="${key}"${key === current ? ' selected' : ''}>${names[index]}</option>`).join('');
 }
 
+function modeArt(mode, className = '') {
+    return `<img alt="" class="${className}" width="144" height="144" src="data:image/png;base64,${art[mode]}">`;
+}
+function showModeStamp(mode) {
+    const slot = document.querySelector('#arcade-round-mode');
+    if (!slot) return;
+    slot.hidden = !active;
+    slot.innerHTML = active ? modeArt(mode) + '<span></span>' : '';
+    if (active) slot.lastElementChild.textContent = text().modeNames[Object.keys(modes).indexOf(mode)];
+}
 function syncHeader() {
     document.documentElement.lang = getState().language;
     const subtitle = demoOnline ? (getState().language === 'en' ? 'Online preview · Spark' : 'Онлайн-тест · Spark') : text().subtitle;
@@ -66,6 +81,8 @@ function syncHeader() {
     language.value = getState().language;
     language.disabled = Boolean(active);
     navigation.hidden = !active;
+    document.body.dataset.cabinet = chosen.mode;
+    showModeStamp(chosen.mode);
 }
 
 function menu(jump = false) {
@@ -75,16 +92,32 @@ function menu(jump = false) {
     syncHeader();
     const t = text();
     root.innerHTML = `<section class="offline-menu glass-card">
-        <div class="offline-art" aria-hidden="true"></div>
+        <div class="offline-marquee">
+          <div class="offline-art" aria-hidden="true"></div>
+          <div class="arcade-head">
+            <span class="arcade-kicker">${t.marquee}</span>
+            <h1 tabindex="-1">${t.headline}</h1>
+            <p>${t.intro}</p>
+          </div>
+        </div>
         <div class="offline-controls">
-          <h1 tabindex="-1">${t.headline}</h1>
-          <p>${t.intro}</p>
           <form id="offline-options">
-            <label>${t.mode}<select name="mode">${options(Object.keys(modes), t.modeNames, chosen.mode)}</select></label>
-            <label>${t.category}<select name="category">${options(['all', ...Object.keys(bank).sort()], [t.all, ...t.categoryNames], chosen.category)}</select></label>
-            <label>${t.difficulty}<select name="difficulty">${options(['mixed', 'easy', 'medium', 'hard'], [t.mixed, t.easy, t.medium, t.hard], chosen.difficulty)}</select></label>
-            <p data-daily-note hidden>${t.newDaily}</p>
-            <button type="submit" class="btn-premium">${t.play}</button>
+            <fieldset class="arcade-modes">
+              <legend>${t.choose}</legend>
+              <div class="arcade-mode-grid">${Object.keys(modes).map((id, i) =>
+                `<label class="arcade-mode" data-mode="${id}">
+                  <input type="radio" name="mode" value="${id}"${chosen.mode === id ? ' checked' : ''}>
+                  ${modeArt(id)}
+                  <span class="arcade-mode-text"><strong>${t.modeNames[i]}</strong><small>${t.blurbs[i]}</small></span>
+                </label>`).join('')}</div>
+            </fieldset>
+            <fieldset class="arcade-settings">
+              <legend>${t.setup}</legend>
+              <label>${t.category}<select name="category">${options(['all', ...Object.keys(bank).sort()], [t.all, ...t.categoryNames], chosen.category)}</select></label>
+              <label>${t.difficulty}<select name="difficulty">${options(['mixed', 'easy', 'medium', 'hard'], [t.mixed, t.easy, t.medium, t.hard], chosen.difficulty)}</select></label>
+              <p data-daily-note hidden>${t.newDaily}</p>
+            </fieldset>
+            <button type="submit" class="btn-premium arcade-start">${t.play}<span aria-hidden="true"> →</span></button>
           </form>
           <p class="offline-boundary">${demoOnline ? (getState().language === 'en'
               ? 'Play as a guest or sync private personal records. No chat, public ranking or shared rewards.'
@@ -95,6 +128,7 @@ function menu(jump = false) {
     function update() {
         const { mode, category, difficulty } = form.elements;
         chosen = { mode: mode.value, category: category.value, difficulty: difficulty.value };
+        document.body.dataset.cabinet = chosen.mode;
         category.disabled = difficulty.disabled = chosen.mode === 'daily';
         form.querySelector('[data-daily-note]').hidden = chosen.mode !== 'daily';
         void account?.refresh();
@@ -123,18 +157,31 @@ async function start() {
         next.getSaveStatusHTML = () => '';
         next.saveResults = async () => { next.saveStatus = 'practice'; return false; };
         const uid = account?.session(), mode = chosen.mode;
-        if (uid) {
-            const showResults = next.showResults.bind(next);
-            let recorded = false;
-            next.showResults = (...args) => {
-                const result = showResults(...args);
-                if (!recorded && screenVersion === current && root.querySelector('.quiz-result')) {
-                    recorded = true;
-                    void account.save(uid, mode, next.score, () => screenVersion === current);
-                }
-                return result;
-            };
-        }
+        const showResults = next.showResults.bind(next);
+        if (mode === 'duel') next.modeArt = (key) => modeArt(key, 'arcade-duel-avatar');
+        const modeHeader = next.renderModeSpecificHeader.bind(next);
+        next.renderModeSpecificHeader = () => {
+            const header = modeHeader();
+            return header.replace(/(>)[^<]*?([A-ZА-ЯЁ])/u, (_, open, letter) =>
+                open + modeArt(mode, 'arcade-badge-icon') + letter);
+        };
+        let recorded = false;
+        next.showResults = (...args) => {
+            const result = showResults(...args);
+            const screen = root.querySelector('.quiz-result');
+            if (screenVersion !== current || !screen) return result;
+            const emblem = screen.querySelector('.result-icon');
+            if (emblem) {
+                emblem.classList.add('arcade-emblem');
+                emblem.setAttribute('aria-hidden', 'true');
+                emblem.innerHTML = modeArt(mode, 'arcade-result-mode');
+            }
+            if (uid && !recorded) {
+                recorded = true;
+                void account.save(uid, mode, next.score, () => screenVersion === current);
+            }
+            return result;
+        };
         await next.init(pool, { ...chosen, challengeDate: date });
         if (screenVersion !== current) { next.dispose(); return; }
         active = next;
