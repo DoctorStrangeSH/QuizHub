@@ -1,6 +1,6 @@
 import art from './mode-icons.json';
 import { mountPreview } from 'quizhub-account';
-import bank from '../../app/data/questions/index.js';
+import bank, { getCategoriesList } from '../../app/data/questions/index.js';
 import { getState, setState } from '../../app/store/state.js';
 import { createDailyChallenge, getUtcDateKey } from '../../app/modules/quiz/daily-challenge.js';
 import { ClassicMode } from '../../app/modules/quiz/modes/classic.js';
@@ -17,13 +17,11 @@ const tr = {
         blurbs: ['Десять вопросов', 'Игрок против ИИ', 'Три жизни', 'Ответы на скорость', 'Новый набор каждый день'],
         subtitle: 'Тестовая сборка без интернета', menu: 'В меню', language: 'Язык',
         headline: 'Один раунд или ещё десять?',
-        intro: '945 вопросов в 14 категориях. Выбери режим, тему и сложность.',
+        intro: 'Выбери режим, тему и сложность.',
         boundary: 'Без аккаунта, чата, рейтинга и сохранения наград. Баллы считаются только в раунде.',
         mode: 'Режим', category: 'Категория', difficulty: 'Сложность', play: 'Играть', all: 'Все категории',
         mixed: 'Любая сложность', easy: 'Легко', medium: 'Средне', hard: 'Сложно',
         modeNames: ['Классика', 'Дуэль с ИИ', 'Выживание', 'На время', 'Ежедневная тренировка'],
-        categoryNames: ['Животные', 'Искусство', 'Еда', 'Видеоигры', 'География', 'История',
-            'IT', 'Литература', 'Кино', 'Музыка', 'Наука', 'Космос', 'Спорт', 'Технологии'],
         newDaily: 'Ежедневный набор фиксирован по UTC. Категорию и сложность определяет игра.',
         error: 'Не удалось начать раунд. Попробуй другую категорию или сложность.'
     },
@@ -32,13 +30,11 @@ const tr = {
         blurbs: ['Ten questions', 'Player versus AI', 'Three lives', 'Beat the clock', 'A new set every day'],
         subtitle: 'Offline playtest', menu: 'Menu', language: 'Language',
         headline: 'One round, or ten more?',
-        intro: '945 questions across 14 categories. Pick a mode, topic and difficulty.',
+        intro: 'Pick a mode, topic and difficulty.',
         boundary: 'No sign-in, chat, leaderboards or saved rewards. Points are for this round only.',
         mode: 'Mode', category: 'Category', difficulty: 'Difficulty', play: 'Play', all: 'All categories',
         mixed: 'Any difficulty', easy: 'Easy', medium: 'Medium', hard: 'Hard',
         modeNames: ['Classic', 'AI Duel', 'Survival', 'Time Trial', 'Daily Practice'],
-        categoryNames: ['Animals', 'Art', 'Food', 'Video Games', 'Geography', 'History',
-            'IT', 'Literature', 'Movies', 'Music', 'Science', 'Space', 'Sports', 'Technology'],
         newDaily: 'The daily set is fixed by UTC. The game picks the topics and difficulty.',
         error: 'Could not start the round. Try a different topic or difficulty.'
     }
@@ -91,6 +87,7 @@ function menu(jump = false) {
     active = null;
     syncHeader();
     const t = text();
+    const categories = getCategoriesList(getState().language).sort((a, b) => a.id.localeCompare(b.id));
     root.innerHTML = `<section class="offline-menu glass-card">
         <div class="offline-marquee">
           <div class="offline-art" aria-hidden="true"></div>
@@ -113,7 +110,7 @@ function menu(jump = false) {
             </fieldset>
             <fieldset class="arcade-settings">
               <legend>${t.setup}</legend>
-              <label>${t.category}<select name="category">${options(['all', ...Object.keys(bank).sort()], [t.all, ...t.categoryNames], chosen.category)}</select></label>
+              <label>${t.category}<select name="category">${options(['all', ...categories.map(c => c.id)], [t.all, ...categories.map(c => c.name)], chosen.category)}</select></label>
               <label>${t.difficulty}<select name="difficulty">${options(['mixed', 'easy', 'medium', 'hard'], [t.mixed, t.easy, t.medium, t.hard], chosen.difficulty)}</select></label>
               <p data-daily-note hidden>${t.newDaily}</p>
             </fieldset>

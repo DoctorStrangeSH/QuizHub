@@ -227,6 +227,24 @@ test('Spark-style public lobby and shop preserve navigation and purchases', { ti
         assert.equal(await duel.getAttribute('aria-pressed'), 'true');
         assert.equal(await hard.getAttribute('aria-pressed'), 'true');
         assert.equal(await page.locator('.spark-mode[aria-pressed="true"]').count(), 1);
+        await page.setViewportSize({width:320,height:600});
+        const picker = page.locator('.category-trigger');
+        await picker.click();
+        const search = page.getByRole('searchbox');
+        const topics = page.locator('#quiz-category-results');
+        const title = page.locator('#category-modal-title');
+        const titleBefore = await title.boundingBox();
+        assert.ok(await topics.evaluate(el => el.scrollHeight > el.clientHeight));
+        await topics.evaluate(el => { el.scrollTop = el.scrollHeight; });
+        assert.deepEqual(await title.boundingBox(), titleBefore, 'Dialog heading stays outside the scrolling list');
+        await search.fill('no matching topic');
+        await page.locator('.spark-topic-empty').waitFor();
+        await search.fill('миф');
+        assert.equal(await topics.locator('button:visible').count(), 1);
+        await topics.getByRole('button', { name: /мифология/i }).click();
+        await page.locator('#category-modal').waitFor({state:'hidden'});
+        assert.match(await picker.innerText(), /Мифология/);
+        assert.equal(await picker.evaluate(el => document.activeElement === el), true);
         for (const image of await page.locator('.spark-mode img, .daily-challenge-art img').all()) {
             assert.equal(await image.evaluate(async x => { await x.decode(); return x.naturalWidth; }), 144);
         }
@@ -242,6 +260,12 @@ test('Spark-style public lobby and shop preserve navigation and purchases', { ti
         await page.locator('.question-text').waitFor({ timeout: 16000 });
         assert.equal(await page.evaluate(() => window.gameSettings.mode), 'duel');
         assert.equal(await page.locator('.spark-duel-avatar').count(), 2);
+        const prompt = await page.locator('.question-text').innerText();
+        assert.ok(await page.evaluate(async prompt => {
+            const { getQuestions } = await import('./app/data/questions/index.js');
+            return getQuestions('mythology', 'hard').some(q => prompt.includes(q.questionRU));
+        }, prompt), 'Duel must use the selected topic and difficulty');
+
         await page.evaluate(() => window.navigateTo('shop'));
         await page.locator('.spark-shop [data-item="theme_ocean"]').waitFor();
         assert.match(await page.locator('#shop-coins-display').innerText(), /900/);

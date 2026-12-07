@@ -1,4 +1,9 @@
 import allQuestions from '../../data/questions/index.js';
+import { isDailyCategory } from '../../data/questions/daily-catalog.js';
+
+const dailyQuestionBank = Object.fromEntries(
+    Object.entries(allQuestions).filter(([category]) => isDailyCategory(category))
+);
 
 const DAILY_PLAN = [
     { difficulty: 'easy', count: 3 },
@@ -88,7 +93,7 @@ function isUsableQuestion(question) {
  * Creates the same daily question set for every client using the same catalog.
  * This is a deterministic client-side practice selector, not an anti-cheat boundary.
  */
-export function createDailyChallenge(dateKey = getUtcDateKey(), questionBank = allQuestions) {
+export function createDailyChallenge(dateKey = getUtcDateKey(), questionBank = dailyQuestionBank) {
     const date = assertDateKey(dateKey);
 
     if (!questionBank || typeof questionBank !== 'object') {

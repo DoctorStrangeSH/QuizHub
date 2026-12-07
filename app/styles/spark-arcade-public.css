@@ -187,3 +187,53 @@
 .spark-boost-sample { padding:3px 8px; border:1px solid; border-radius:7px; font-size:1.4rem; font-weight:850; line-height:1.15; }
 
 .spark-duel-avatar { inline-size:32px; block-size:32px; vertical-align:middle; object-fit:contain; }
+
+/* Only the options pane scrolls; the title and search never cover a tile. */
+.category-modal .spark-topic-dialog {
+  display:grid;
+  grid-template-rows:auto auto minmax(0,1fr);
+  max-height:min(85vh, 760px);
+  max-height:min(85dvh, 760px);
+  overflow:hidden;
+  padding:0;
+  border-radius:18px;
+}
+.spark-topic-dialog .category-modal-header {
+  position:static;
+  margin:0;
+  padding:10px 14px;
+  backdrop-filter:none;
+}
+.spark-topic-dialog .category-modal-header h3 { font-size:clamp(1rem,4.4vw,1.45rem); }
+.spark-topic-dialog .category-modal-header .bi { margin-right:.2em; }
+.spark-topic-dialog .modal-close-btn { width:44px; height:44px; }
+.spark-topic-search { margin:0; padding:8px 14px; border-bottom:1px solid var(--border); }
+.spark-topic-search input { display:block; width:100%; min-height:44px; padding:7px 12px; border-radius:9px; }
+.spark-topic-dialog .category-modal-body {
+  overflow-y:auto;
+  min-height:0;
+  padding:12px 14px 15px;
+  align-content:start;
+  overscroll-behavior:contain;
+  scrollbar-gutter:stable;
+}
+.spark-topic-dialog .sidebar-cat-item { min-height:59px; padding:8px 9px; border-radius:10px; }
+.spark-topic-dialog .sidebar-cat-item.active { padding:7px 8px; }
+.spark-topic-dialog .sidebar-cat-item[hidden] { display:none; }
+.spark-topic-dialog .sidebar-cat-icon { width:34px; height:34px; flex-basis:34px; font-size:1rem; border-radius:8px; }
+.spark-topic-empty { grid-column:1/-1; color:var(--text-secondary); margin:0; padding:8px 0; }
+@media (max-width:560px) {
+  .spark-topic-dialog .category-modal-body { grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; }
+  .spark-topic-dialog .sidebar-cat-item { gap:6px; font-size:.78rem; }
+  .spark-topic-dialog .sidebar-cat-icon { width:24px; height:24px; flex-basis:24px; font-size:.88rem; }
+  .spark-topic-dialog .sidebar-cat-check { position:absolute; inset:2px 3px auto auto; font-size:.69rem; }
+}
+@media (max-width:1024px) {
+  .public-arcade .dashboard-sidebar {
+    height:100dvh; overflow-y:auto; overscroll-behavior:contain;
+    padding-bottom:max(18px,env(safe-area-inset-bottom));
+  }
+  .public-arcade .sidebar-header { display:flex; align-items:center; gap:10px; padding-block:4px 14px; margin-bottom:10px; }
+  .public-arcade .sidebar-header .arcade-mark { flex:0 0 42px; inline-size:42px; block-size:42px; margin:0; }
+  .public-arcade .sidebar-title { margin:0; }
+}
