@@ -1,18 +1,25 @@
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { chromium } from 'playwright';
+import { chromium, firefox, webkit } from 'playwright';
 
 const url = pathToFileURL(resolve(process.argv[2] || 'artifacts/QuizHub-Offline-Playtest.html')).href;
 const rounds = { classic: 10, duel: 7, survival: 3, time: 10, daily: 10 };
-const browser = await chromium.launch({ headless: true });
+const engine = process.env.QUIZHUB_PLAYTEST_ENGINE || 'chromium';
+const launchers = { chromium, firefox, webkit };
+if (!Object.hasOwn(launchers, engine)) throw new Error('Unsupported playtest browser: ' + engine);
+const browser = await launchers[engine].launch({ headless: true, timeout: 15000 });
 try {
     for (const [locale, viewport] of [
         ['ru', { width: 1440, height: 900 }], ['en', { width: 320, height: 700 }]
     ]) {
-        const context = await browser.newContext({ viewport, offline: true,
-            reducedMotion: 'reduce', serviceWorkers: 'block' });
+        // WebKit's offline emulation also denies file: navigation. Keep the
+        // local file accessible, but explicitly block every HTTP(S) request.
+        const context = await browser.newContext({ viewport, offline: engine !== 'webkit',
+            reducedMotion: 'reduce', serviceWorkers: 'block',
+            ...(engine === 'webkit' && viewport.width === 320 ? { isMobile: true, hasTouch: true } : {}) });
         try {
+            await context.route(/^https?:/, route => route.abort());
             for (const [mode, count] of Object.entries(rounds)) {
                 const page = await context.newPage();
                 page.setDefaultTimeout(8000);
@@ -53,7 +60,7 @@ try {
                 assert.deepEqual(errors, []);
                 assert.deepEqual(remote, []);
                 await page.close();
-                console.log(locale + ' ' + viewport.width + ' ' + mode + ': offline PASS');
+                console.log(engine + ' ' + locale + ' ' + viewport.width + ' ' + mode + ': offline PASS');
             }
         } finally { await context.close(); }
     }

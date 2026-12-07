@@ -1,0 +1,44 @@
+name: Offline playtest cross-browser
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/offline-cross-browser.yml'
+      - 'app/data/questions/**'
+      - 'app/modules/quiz/**'
+      - 'app/styles/**'
+      - 'app/assets/art/quizhub-foyer.webp'
+      - 'app/assets/pwa/icon-192.png'
+      - 'scripts/build-offline-playtest.mjs'
+      - 'scripts/offline-playtest/**'
+      - 'scripts/offline-playtest-smoke.mjs'
+      - 'functions/package.json'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  file-playtest:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [firefox, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install build and browser dependencies
+        run: |
+          npm install --prefix functions --no-audit --no-fund
+          npm install --no-save --no-audit --no-fund playwright@1.58.2
+          npx playwright install --with-deps ${{ matrix.engine }}
+      - name: Open local HTML and complete every mode
+        env:
+          QUIZHUB_PLAYTEST_ENGINE: ${{ matrix.engine }}
+        run: |
+          node scripts/build-offline-playtest.mjs
+          node scripts/offline-playtest-smoke.mjs
