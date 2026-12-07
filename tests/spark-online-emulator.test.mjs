@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-const projectId = 'demo-quizhub-spark';
+const inviteOnly = process.env.QUIZHUB_REQUIRE_INVITE === '1';
+const projectId = inviteOnly ? 'demo-quizhub-spark-invite' : 'demo-quizhub-spark';
 test('Spark rules isolate personal records and do not open old accounts, rankings or chat', async () => {
     const { FIREBASE_AUTH_EMULATOR_HOST: auth, FIRESTORE_EMULATOR_HOST: firestore, GCLOUD_PROJECT } = process.env;
     assert.equal(GCLOUD_PROJECT, projectId, 'Demo project only');
@@ -18,6 +19,9 @@ test('Spark rules isolate personal records and do not open old accounts, ranking
     };
     const [alice, bob] = await Promise.all([createPlayer(), createPlayer()]);
     const own = '/sparkPlayers/' + alice.uid + '/records/classic';
+    const bobRecord = '/sparkPlayers/' + bob.uid + '/records/classic';
+    const invite = '/sparkInvites/' + alice.uid;
+    const invitation = { fields: { issued: { booleanValue: true } } };
     const maybe = async (path, token, method = 'GET', body) => {
         const headers = { 'content-type': 'application/json' };
         if (token) headers.authorization = 'Bearer ' + token;
@@ -30,6 +34,15 @@ test('Spark rules isolate personal records and do not open old accounts, ranking
     }] });
     const check = ({ status, data }, expected) => assert.equal(status, expected, JSON.stringify(data));
 
+    if (inviteOnly) {
+        check(await maybe(invite, alice.token, 'PATCH', invitation), 403);
+        check(await maybe(own, alice.token), 403);
+        check(await put(own, alice.token, 20), 403);
+        // Firestore emulator's owner identity; host checks above exclude any remote use.
+        check(await maybe(invite, 'owner', 'PATCH', invitation), 200);
+        check(await maybe(invite, alice.token), 403);
+        check(await put(bobRecord, bob.token, 30), 403);
+    }
     check(await maybe(own, alice.token), 404);
     check(await put(own, alice.token, 20), 200);
     check(await put(own, alice.token, 30), 200);
@@ -48,6 +61,14 @@ test('Spark rules isolate personal records and do not open old accounts, ranking
     for (const path of ['/users/' + alice.uid, '/chats/old', '/dailyRankings/today']) {
         check(await maybe(path, alice.token), 403);
         check(await put(path, alice.token, 35), 403);
+    }
+    if (inviteOnly) {
+        check(await maybe(invite, 'owner', 'DELETE'), 200);
+        check(await maybe(own, alice.token), 403);
+        check(await put(own, alice.token, 40), 403);
+        check(await maybe(own, alice.token, 'DELETE'), 403);
+        check(await maybe(invite, 'owner', 'PATCH', invitation), 200);
+        check(await maybe(own, alice.token), 200);
     }
     check(await maybe(own, alice.token, 'DELETE'), 200);
     check(await maybe(own, alice.token), 404);

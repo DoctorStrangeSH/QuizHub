@@ -10,6 +10,7 @@ on:
       - 'scripts/build-offline-playtest.mjs'
       - 'firebase.spark-preview.json'
       - 'firebase.spark-hosting.json'
+      - 'firebase.spark-invite-emulator.json'
       - 'tests/**/spark-*'
   push:
     branches: [codex/quizhub-spark-online]
@@ -57,3 +58,11 @@ jobs:
           npx --yes firebase-tools@15.38.1 emulators:exec \
             --config firebase.spark-preview.json --project demo-quizhub-spark --only auth,firestore \
             'node --test tests/spark-personal-records.test.mjs tests/spark-hosted-config.test.mjs tests/spark-online-emulator.test.mjs && node scripts/spark-preview/smoke.mjs'
+      - name: Verify that only invited testers can access records
+        env:
+          GCLOUD_PROJECT: demo-quizhub-spark-invite
+          QUIZHUB_REQUIRE_INVITE: '1'
+        run: |
+          npx --yes firebase-tools@15.38.1 emulators:exec \
+            --config firebase.spark-invite-emulator.json --project demo-quizhub-spark-invite \
+            --only auth,firestore 'node --test tests/spark-online-emulator.test.mjs'
