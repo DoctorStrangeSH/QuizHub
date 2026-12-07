@@ -77,6 +77,7 @@ export class DuelMode extends BaseMode {
         allCards.forEach(c => {
             c.classList.add('answered');
             c.setAttribute('aria-disabled', 'true');
+            c.tabIndex = -1;
         });
         el.classList.add('selected');
         el.setAttribute('aria-pressed', 'true');
@@ -138,7 +139,9 @@ export class DuelMode extends BaseMode {
         const correct = isEN ? '✓ Correct' : '✓ Верно';
         const wrong = isEN ? '✗ Wrong' : '✗ Мимо';
         const resultDiv = document.createElement('div');
-        resultDiv.setAttribute('role', 'status');
+        const you = isEN ? 'You' : 'Вы';
+        const opponent = isEN ? 'AI' : 'ИИ';
+        this.announceOutcome(`${you}: ${(playerCorrect ? correct : wrong).slice(2)}. ${opponent}: ${(aiCorrect ? correct : wrong).slice(2)}.`);
         resultDiv.className = 'duel-round-result glass-card animate-in mt-3';
         resultDiv.innerHTML = `
             <div class="d-flex justify-content-around align-items-center">
@@ -206,7 +209,7 @@ export class DuelMode extends BaseMode {
         else if (playerWon) { emoji = '🏆'; title = isEN ? 'Victory!' : 'Победа!'; }
         else { emoji = '🤖'; title = isEN ? 'AI wins!' : 'ИИ победил!'; }
         
-        resultContainer.innerHTML = `
+        this.renderResult(resultContainer, `
             <div class="quiz-result glass-card text-center animate-in">
                 <div class="result-icon">${emoji}</div>
                 <h2 class="text-gradient fw-bold mb-1">${title}</h2>
@@ -232,6 +235,6 @@ export class DuelMode extends BaseMode {
                     <button class="btn-gold" onclick="window.navigateTo('quiz')">${isEN ? 'Rematch 🔄' : 'Реванш 🔄'}</button>
                 </div>
             </div>
-        `;
+        `);
     }
 }

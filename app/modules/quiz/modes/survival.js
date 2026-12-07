@@ -112,7 +112,7 @@ export class SurvivalMode extends BaseMode {
             ? `${bestStreak}: ${streak} · Correct answers: ${this.correctAnswers}/${answered}`
             : `${bestStreak}: ${streak} подряд · Всего верных ответов: ${this.correctAnswers}/${answered}`;
         
-        resultContainer.innerHTML = `
+        this.renderResult(resultContainer, `
             <div class="quiz-result glass-card text-center animate-in">
                 <div class="result-icon">${streak >= 20 ? '🔥' : streak >= 10 ? '💀' : '💪'}</div>
                 <h2 class="text-gradient fw-bold mb-1">${isEN ? 'Survival complete!' : 'Выживание завершено!'}</h2>
@@ -145,6 +145,6 @@ export class SurvivalMode extends BaseMode {
                     <button class="btn-gold" onclick="window.navigateTo('quiz')">${isEN ? 'Play again 🔄' : 'Играть снова 🔄'}</button>
                 </div>
             </div>
-        `;
+        `);
     }
 }

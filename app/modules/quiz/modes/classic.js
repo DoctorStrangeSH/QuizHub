@@ -80,7 +80,7 @@ export class ClassicMode extends BaseMode {
         const homeLabel = isEN ? '← Home' : '← В меню';
         const replayLabel = isEN ? 'Play again ↻' : 'Играть снова ↻';
 
-        resultContainer.innerHTML = `
+        this.renderResult(resultContainer, `
             <div class="quiz-result arcade-result glass-card text-center animate-in">
                 <div class="arcade-result-eyebrow">${eyebrow}</div>
                 <div class="result-icon arcade-result-icon" aria-hidden="true">${icon}</div>
@@ -127,6 +127,6 @@ export class ClassicMode extends BaseMode {
                     <button class="btn-gold" onclick="window.navigateTo('quiz')">${replayLabel}</button>
                 </div>
             </div>
-        `;
+        `);
     }
 }

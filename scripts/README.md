@@ -6,7 +6,7 @@
 |---|---|---|
 | `validate-questions.mjs` | Проверяет структуру, переводы, варианты ответов, правильные индексы и дубликаты банка вопросов | `node --experimental-default-type=module scripts/validate-questions.mjs` |
 | `browser-preview.mjs` | Проверяет гостевой запуск приложения в Chromium на desktop и mobile, фиксирует ошибки JS и горизонтальный overflow | `node scripts/browser-preview.mjs` |
-| `quiz-flow-preview.mjs` | Проверяет интерфейс пяти режимов на реальных вопросах банка: RU/EN, клавиатуру, пояснения и результат на desktop и узком mobile, без входа и записи наград | `node scripts/quiz-flow-preview.mjs` |
+| `quiz-flow-preview.mjs` | Проверяет интерфейс пяти режимов на реальных вопросах банка: RU/EN, порядок фокуса с клавиатуры, дерево доступности, пояснения и результат на desktop и узком mobile, без входа и записи наград | `node scripts/quiz-flow-preview.mjs` |
 | `pwa-preview.mjs` | Chromium: условия установки, очистка старого кэша, запуск без сети и повторный вход в онлайн-оболочку на RU/EN | `node scripts/pwa-preview.mjs` |
 
 ## Browser previews

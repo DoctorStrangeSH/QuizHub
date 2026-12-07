@@ -80,18 +80,26 @@ async function checkRound(context, { viewport, language, modeKey, testCase }) {
       window.nextQuestion = () => mode.nextQuestion();
       window.__quizSmoke = mode;
       mode.afterQuestionRendered?.();
+      mode.focusQuestion();
     }, { modeSource, questions, language, modeKey });
+    await page.evaluate(theme => { document.documentElement.dataset.theme = theme; }, viewport.name === 'mobile' ? 'light' : 'dark');
 
     for (let round = 0; round < 3; round++) {
       await page.locator('.answer-card:not(.answered)').first().waitFor({ timeout: 8000 });
       const question = questions[await page.evaluate(() => window.__quizSmoke.getCurrentQuestion().questionEN)];
-      assert.equal(await page.locator('.question-text').innerText(), question[isEN ? 'questionEN' : 'questionRU']);
+      const questionTitle = page.locator('.question-text');
+      assert.equal(await questionTitle.evaluate(el => el === document.activeElement), true, 'focus moves to the new question');
+      const outcomeAnnouncement = page.getByRole('status').and(page.locator('#quiz-announcement'));
+      assert.equal(await outcomeAnnouncement.count(), 1);
+      assert.equal(await outcomeAnnouncement.textContent(), '');
+      assert.equal(await questionTitle.innerText(), question[isEN ? 'questionEN' : 'questionRU']);
       assert.match(await page.locator('[data-quiz-progress-label]').innerText(), testCase.progress[locale]);
       const explanation = page.locator('#answer-explanation');
       assert.equal(await explanation.isVisible(), false);
       const timeout = modeKey === 'time' && round === 1;
       const correct = modeKey !== 'survival' && round < 2;
       if (timeout) {
+        await page.keyboard.press('Tab');
         const timer = page.locator('#timer-display');
         assert.match(await timer.innerText(), isEN ? /\d+ s/ : /\d+ с/);
         const score = await page.evaluate(() => window.__quizSmoke.score);
@@ -101,12 +109,24 @@ async function checkRound(context, { viewport, language, modeKey, testCase }) {
         assert.equal(await page.evaluate(() => window.__quizSmoke.score), score, 'late answers cannot award points');
       } else {
         const choice = page.locator('.answer-card[data-correct="' + correct + '"]').first();
-        if (round < 2) await choice.press(round === 0 ? 'Enter' : 'Space');
-        else await choice.click();
+        if (round < 2) {
+          // Tab from the heading, then use only Tab/Enter/Space for the answer.
+          let found = false;
+          for (let step = 0; step < 4; step++) {
+            await page.keyboard.press('Tab');
+            if (await choice.evaluate(el => el === document.activeElement)) { found = true; break; }
+          }
+          assert.equal(found, true, 'the answer is reachable in keyboard order');
+          assert.equal(await choice.evaluate(el => {
+            const style = getComputedStyle(el);
+            return style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) >= 2;
+          }), true, 'visible keyboard focus');
+          await page.keyboard.press(round === 0 ? 'Enter' : 'Space');
+        } else await choice.click();
         assert.equal(await choice.getAttribute('aria-pressed'), 'true');
       }
       if (modeKey === 'duel') {
-        const outcome = page.locator('.duel-round-result[role="status"]');
+        const outcome = page.locator('.duel-round-result');
         await outcome.waitFor();
         assert.match(await outcome.innerText(), isEN ? /Correct|Wrong/ : /Верно|Мимо/);
         assert.equal(await page.locator('.duel-player .duel-score').innerText(),
@@ -116,6 +136,12 @@ async function checkRound(context, { viewport, language, modeKey, testCase }) {
         const result = await page.locator('#answer-feedback').getAttribute('data-result');
         assert.equal(result, timeout ? 'timeout' : correct ? 'correct' : 'wrong');
       }
+      const announced = await outcomeAnnouncement.innerText();
+      assert.match(announced, modeKey === 'duel'
+        ? (isEN ? /You: (Correct|Wrong).*AI: (Correct|Wrong)/ : /Вы: (Верно|Мимо).*ИИ: (Верно|Мимо)/)
+        : timeout ? (isEN ? /Time is up/ : /Время вышло/)
+        : correct ? (isEN ? /Correct/ : /Верно/) : (isEN ? /Not quite/ : /Почти/));
+      assert.equal(await page.locator('.answer-card[aria-disabled="true"][tabindex="-1"]').count(), 4);
       if (modeKey === 'classic' && round === 1) {
         assert.match(await page.locator('.answer-feedback-combo').innerText(), isEN ? /2 in a row/ : /2 подряд/);
       }
@@ -129,11 +155,22 @@ async function checkRound(context, { viewport, language, modeKey, testCase }) {
         'no horizontal overflow with the explanation open');
       const next = page.locator('#next-btn-container button');
       assert.match(await next.innerText(), round < 2 ? (isEN ? /Next/ : /Далее|Следующий/) : (isEN ? /Finish/ : /Завершить/));
-      await next.press('Enter');
+      await page.keyboard.press('Tab');
+      const region = page.getByRole('region', { name: isEN ? /Answer explained/ : /Разбор ответа/ });
+      assert.equal(await region.evaluate(el => el === document.activeElement), true, 'Tab opens access to the explanation');
+      assert.match(await region.ariaSnapshot(), isEN ? /Correct answer:/ : /Правильный ответ:/);
+      await page.keyboard.press('Tab');
+      assert.equal(await next.evaluate(el => el === document.activeElement), true, 'Tab reaches the next action');
+      await page.keyboard.press('Enter');
     }
     const result = page.locator('.quiz-result');
     await result.waitFor({ timeout: 8000 });
-    assert.match(await result.locator('h2').innerText(), testCase.result[locale]);
+    const resultTitle = result.locator('h2');
+    assert.match(await resultTitle.innerText(), testCase.result[locale]);
+    assert.equal(await resultTitle.evaluate(el => el === document.activeElement), true, 'focus moves to results');
+    await page.keyboard.press('Tab');
+    assert.equal(await result.getByRole('button', { name: isEN ? /Home/ : /В меню/ }).evaluate(el => el === document.activeElement), true);
+
     assert.equal(await page.evaluate(() => window.__saveCalls), modeKey === 'daily' ? 0 : 1);
     if (modeKey === 'classic') {
       assert.match(await result.locator('.arcade-accuracy-heading strong').innerText(), /67%/);

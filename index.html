@@ -71,6 +71,7 @@
             if (!splash || splash.classList.contains('hidden')) return;
             let isEN = false;
             try { isEN = localStorage.getItem('lang') === 'en'; } catch {}
+            document.documentElement.lang = isEN ? 'en' : 'ru';
             splash.querySelector('.splash-spinner').hidden = true;
             splash.querySelector('.splash-text').textContent = isEN
                 ? 'QuizHub could not start. Check your connection and try again.'

@@ -45,6 +45,13 @@ try {
       if (!(await form.getByLabel(/пароль|password/i).evaluate(el => el === document.activeElement))) {
         throw new Error('Auth form lost keyboard focus with foyer artwork');
       }
+      // A screen reader must receive the chosen locale on the real guest page.
+      await page.evaluate(() => window.toggleLang());
+      await page.locator('#auth-form').getByLabel(/password/i).waitFor();
+      if (await page.locator('html').getAttribute('lang') !== 'en') throw new Error('English page language was not set');
+      await page.evaluate(() => window.toggleLang());
+      await page.locator('#auth-form').getByLabel(/пароль/i).waitFor();
+      if (await page.locator('html').getAttribute('lang') !== 'ru') throw new Error('Russian page language was not restored');
       const metrics = await page.evaluate(() => {
         const bg = getComputedStyle(document.body).backgroundColor;
         const hasOverflow = document.documentElement.scrollWidth > window.innerWidth + 2;

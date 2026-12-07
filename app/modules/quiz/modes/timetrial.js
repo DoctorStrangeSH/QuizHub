@@ -137,6 +137,7 @@ export class TimeTrialMode extends BaseMode {
         allCards.forEach(c => {
             c.classList.add('answered');
             c.setAttribute('aria-disabled', 'true');
+            c.tabIndex = -1;
             if (c.dataset.correct === 'true') {
                 c.classList.add('correct');
                 c.querySelector('.answer-icon').textContent = '✓';
@@ -175,7 +176,7 @@ export class TimeTrialMode extends BaseMode {
         const correctLabel = isEN ? 'Correct' : 'Правильно';
         const coinsEarned = this.saveStatus === 'saved' ? `+${this.earnedCoins}` : this.saveStatus === 'saving' ? '…' : '—';
         
-        resultContainer.innerHTML = `
+        this.renderResult(resultContainer, `
             <div class="quiz-result glass-card text-center animate-in">
                 <div class="result-icon">${isWin ? '⚡' : '⏱️'}</div>
                 <h2 class="text-gradient fw-bold mb-1">${isEN ? 'Time Trial complete!' : 'Квиз завершён!'}</h2>
@@ -208,6 +209,6 @@ export class TimeTrialMode extends BaseMode {
                     <button class="btn-gold" onclick="window.navigateTo('quiz')">${isEN ? 'Play again 🔄' : 'Играть снова 🔄'}</button>
                 </div>
             </div>
-        `;
+        `);
     }
 }
