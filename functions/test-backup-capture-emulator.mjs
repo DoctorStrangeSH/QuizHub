@@ -11,6 +11,7 @@ import { restoreQuizHubSnapshotInEmulator } from '../server/backup-restore-emula
 import { sealQuizHubEmulatorBackup, restoreSealedQuizHubBackupInEmulator, preflightSealedQuizHubRestoreInEmulator } from '../server/backup-package-emulator.mjs';
 import { verifyBackupIntegrity } from '../server/backup-integrity.mjs';
 import { protectedQuizHubManifestKeys } from '../server/firestore-migration-inventory.mjs';
+import { createAccountLedgerEntry } from '../server/account-ledger-entry.mjs';
 
 test('read-only collector discovers ordinary, nested and orphan-parent documents and produces a verifiable manifest', async () => {
     assert.equal(process.env.GCLOUD_PROJECT, 'demo-quizhub');
@@ -237,7 +238,13 @@ test('serialized backup restores in a separate database while rollback leaves th
     const target = getFirestore(app, 'candidate-' + id);
     const options = { firestoreTypes: { Timestamp, GeoPoint, DocumentReference } };
     const restoreOptions = { ...options, confirmation: 'RESTORE_TO_DISPOSABLE_EMULATOR' };
+    const ledgerEntry = createAccountLedgerEntry({
+        uid: 'player', type: 'quiz_reward', sourceId: 'practice', occurredAt: 1700000000000,
+        xpDelta: 30, coinsDelta: 6
+    });
+    const ledgerPath = 'accountLedger/player/entries/' + ledgerEntry.entryId;
     const fixtures = {
+        [ledgerPath]: ledgerEntry,
         'users/player': { coins: 99, wins: 11, inventory: { frames: ['gold'] } },
         'chats/legacy/messages/one': { senderId: 'player', text: 'Synthetic legacy message' },
         'dailyAttempts/2099-01-01/users/player': { score: 12 },
@@ -257,6 +264,10 @@ test('serialized backup restores in a separate database while rollback leaves th
         const packagePath = join(scratch, 'backup.json');
         await writeFile(packagePath, JSON.stringify(sealQuizHubEmulatorBackup(original)), { flag: 'wx', mode: 0o600 });
         const packageOnDisk = JSON.parse(await readFile(packagePath, 'utf8'));
+        const previousSchema = structuredClone(packageOnDisk);
+        delete previousSchema.snapshot.accountLedgerEntries;
+        await assert.rejects(preflightSealedQuizHubRestoreInEmulator(target, previousSchema),
+            /INCOMPLETE_EMULATOR_BACKUP_PACKAGE/);
         const preflight = await preflightSealedQuizHubRestoreInEmulator(target, packageOnDisk);
         assert.equal(preflight.status, 'ready');
         assert.equal(preflight.documentCount, Object.keys(fixtures).length);
@@ -265,6 +276,8 @@ test('serialized backup restores in a separate database while rollback leaves th
         assert.equal(result.rootSha256, original.manifest.rootSha256);
         assert.equal((await captureStableQuizHubEmulatorSnapshot(target, options)).manifest.rootSha256, result.rootSha256);
         assert.equal((await target.doc('chats/legacy').get()).exists, false);
+        assert.equal((await target.doc('accountLedger/player').get()).exists, false);
+        assert.deepEqual((await target.doc(ledgerPath).get()).data(), ledgerEntry);
 
         // After a candidate-side change, a replay must refuse to overwrite it.
         // The rehearsal rolls back by returning to the untouched source.

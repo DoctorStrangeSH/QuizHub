@@ -13,6 +13,7 @@ export const QUIZHUB_FIRESTORE_INVENTORY = Object.freeze([
     { key: 'shopPurchaseRequests', path: 'shopPurchaseRequests/{uid}/requests/{operationId}', category: 'server', preserve: true, source: 'server/shop-firestore-store.mjs' },
     { key: 'dailyRankings', path: 'dailyRankings/{date}', category: 'server', preserve: true, source: 'server/daily-firestore-store.mjs' },
     { key: 'quizSessions', path: 'quizSessions/{sessionId}', category: 'server', preserve: true, source: 'server/quiz-firestore-store.mjs' },
+    { key: 'accountLedgerEntries', path: 'accountLedger/{uid}/entries/{entryId}', category: 'server', preserve: true, source: 'server/account-ledger-firestore-writer.mjs' },
     { key: 'achievementFacts', path: 'achievementFacts/{uid}', category: 'server', preserve: true, source: 'server/quiz-firestore-store.mjs' },
     { key: 'achievementUnlockReceipts', path: 'achievementUnlockReceipts/{uid}/unlocks/{achievementId}', category: 'server', preserve: true, source: 'server/quiz-firestore-store.mjs' },
     { key: 'publicProfiles', path: 'publicProfiles/{uid}', category: 'projection', preserve: false, source: 'server/profile-create.mjs' },

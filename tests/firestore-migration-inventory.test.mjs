@@ -20,6 +20,9 @@ test('inventory matches repository-backed Firestore sources and has unique manif
     assert.equal(QUIZHUB_FIRESTORE_INVENTORY.find(x => x.key === 'chatMessages').path,
         'chats/{chatId}/messages/{messageId}');
     assert.equal(keys.includes('friendships'), false, 'friends live in users documents, not a separate collection');
+    assert.ok(protectedQuizHubManifestKeys().includes('accountLedgerEntries'));
+    assert.equal(QUIZHUB_FIRESTORE_INVENTORY.find(x => x.key === 'accountLedgerEntries').path,
+        'accountLedger/{uid}/entries/{entryId}');
     assert.equal(keys.includes('quizResults'), false, 'no separate quizResults collection appears in app sources');
     assert.equal(QUIZHUB_FIRESTORE_INVENTORY.find(x => x.key === 'dailyLoginClaims').path,
         'dailyLoginClaims/{date}/users/{uid}');
