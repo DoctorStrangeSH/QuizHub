@@ -16,7 +16,8 @@ export class ClassicMode extends BaseMode {
     }
     
     getProgressText() {
-        return `Вопрос ${this.currentIndex + 1}/${this.totalQuestions}`;
+        const label = getState().language === 'en' ? 'Question' : 'Вопрос';
+        return `${label} ${this.currentIndex + 1}/${this.totalQuestions}`;
     }
     
     renderProgressBar() {
@@ -29,7 +30,9 @@ export class ClassicMode extends BaseMode {
     }
     
     getNextButtonText() {
-        return this.currentIndex < this.totalQuestions - 1 ? 'Далее →' : 'Завершить 🏁';
+        const isEN = getState().language === 'en';
+        if (this.currentIndex < this.totalQuestions - 1) return isEN ? 'Next →' : 'Далее →';
+        return isEN ? 'Finish 🏁' : 'Завершить 🏁';
     }
     
     shouldEnd() {

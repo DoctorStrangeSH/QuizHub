@@ -6,7 +6,7 @@
 |---|---|---|
 | `validate-questions.mjs` | Проверяет структуру, переводы, варианты ответов, правильные индексы и дубликаты банка вопросов | `node --experimental-default-type=module scripts/validate-questions.mjs` |
 | `browser-preview.mjs` | Проверяет гостевой запуск приложения в Chromium на desktop и mobile, фиксирует ошибки JS и горизонтальный overflow | `node scripts/browser-preview.mjs` |
-| `quiz-flow-preview.mjs` | Проверяет реальный Classic mode UI на тестовых вопросах и изолированных collaborators, без входа и реальных наград | `node scripts/quiz-flow-preview.mjs` |
+| `quiz-flow-preview.mjs` | Проверяет интерфейс Classic на реальных вопросах банка: RU/EN, клавиатуру, пояснения и результат на desktop и узком mobile, без входа и записи наград | `node scripts/quiz-flow-preview.mjs` |
 
 ## Browser previews
 
@@ -25,7 +25,7 @@ node scripts/browser-preview.mjs
 node scripts/quiz-flow-preview.mjs
 ```
 
-Можно указать другой адрес через `QUIZHUB_PREVIEW_URL`. Скриншоты и отчёты создаются в `artifacts/quizhub-preview/`; эта папка является генерируемым результатом и не должна попадать в Git.
+Можно указать другой адрес через `QUIZHUB_PREVIEW_URL`. Для Classic можно использовать системный Chromium, задав `QUIZHUB_CHROMIUM_PATH`. Скриншоты и отчёты создаются в `artifacts/quizhub-preview/`; эта папка является генерируемым результатом и не должна попадать в Git.
 
 ## Правила
 
