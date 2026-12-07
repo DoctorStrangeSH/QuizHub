@@ -22,6 +22,7 @@ const tr = {
         mode: 'Режим', category: 'Категория', difficulty: 'Сложность', play: 'Играть', all: 'Все категории',
         mixed: 'Любая сложность', easy: 'Легко', medium: 'Средне', hard: 'Сложно',
         modeNames: ['Классика', 'Дуэль с ИИ', 'Выживание', 'На время', 'Ежедневная тренировка'],
+        searchTopics: 'Быстрый поиск темы', noTopics: 'Темы не найдены',
         newDaily: 'Ежедневный набор фиксирован по UTC. Категорию и сложность определяет игра.',
         error: 'Не удалось начать раунд. Попробуй другую категорию или сложность.'
     },
@@ -35,6 +36,7 @@ const tr = {
         mode: 'Mode', category: 'Category', difficulty: 'Difficulty', play: 'Play', all: 'All categories',
         mixed: 'Any difficulty', easy: 'Easy', medium: 'Medium', hard: 'Hard',
         modeNames: ['Classic', 'AI Duel', 'Survival', 'Time Trial', 'Daily Practice'],
+        searchTopics: 'Quick topic search', noTopics: 'No matching topics',
         newDaily: 'The daily set is fixed by UTC. The game picks the topics and difficulty.',
         error: 'Could not start the round. Try a different topic or difficulty.'
     }
@@ -112,6 +114,11 @@ function menu(jump = false) {
               <legend>${t.setup}</legend>
               <label>${t.category}<select name="category">${options(['all', ...categories.map(c => c.id)], [t.all, ...categories.map(c => c.name)], chosen.category)}</select></label>
               <label>${t.difficulty}<select name="difficulty">${options(['mixed', 'easy', 'medium', 'hard'], [t.mixed, t.easy, t.medium, t.hard], chosen.difficulty)}</select></label>
+              <div class="arcade-topic-search" data-topic-search>
+                <label>${t.searchTopics}<input type="search" name="topicSearch" autocomplete="off" aria-controls="arcade-topic-matches"></label>
+                <p data-topic-empty role="status" hidden>${t.noTopics}</p>
+                <div id="arcade-topic-matches" class="arcade-topic-matches"></div>
+              </div>
               <p data-daily-note hidden>${t.newDaily}</p>
             </fieldset>
             <button type="submit" class="btn-premium arcade-start">${t.play}<span aria-hidden="true"> →</span></button>
@@ -122,15 +129,50 @@ function menu(jump = false) {
           <p id="offline-error" role="status"></p>
         </div></section>`;
     const form = root.querySelector('form');
+    const search = form.elements.topicSearch;
+    const suggested = form.querySelector('.arcade-topic-matches');
+    const empty = form.querySelector('[data-topic-empty]');
+    const normalize = value => value.trim().toLowerCase().replace(/ё/g, 'е');
+    const aliases = getCategoriesList(getState().language === 'ru' ? 'en' : 'ru');
+    const aliasById = new Map(aliases.map(({id, name}) => [id, name]));
+    function chooseTopic(id) {
+        form.elements.category.value = id;
+        search.value = '';
+        renderTopicMatches();
+        update();
+        form.elements.category.focus();
+    }
+    function renderTopicMatches() {
+        const query = normalize(search.value);
+        const matches = query && !search.disabled
+            ? categories.filter(({id, name}) => [id, name, aliasById.get(id)].some(label => label && normalize(label).includes(query)))
+            : [];
+        empty.hidden = !query || search.disabled || matches.length > 0;
+        suggested.replaceChildren(...matches.map(({id, name}) => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.textContent = name;
+            button.addEventListener('click', () => chooseTopic(id));
+            return button;
+        }));
+    }
+    search.addEventListener('input', renderTopicMatches);
+    search.addEventListener('keydown', event => {
+        if (event.key !== 'Enter' || event.isComposing) return;
+        event.preventDefault();
+        if (suggested.childElementCount === 1) suggested.firstElementChild.click();
+    });
     function update() {
         const { mode, category, difficulty } = form.elements;
         chosen = { mode: mode.value, category: category.value, difficulty: difficulty.value };
         document.body.dataset.cabinet = chosen.mode;
-        category.disabled = difficulty.disabled = chosen.mode === 'daily';
+        category.disabled = difficulty.disabled = search.disabled = chosen.mode === 'daily';
+        form.querySelector('[data-topic-search]').hidden = search.disabled;
+        renderTopicMatches();
         form.querySelector('[data-daily-note]').hidden = chosen.mode !== 'daily';
         void account?.refresh();
     }
-    form.addEventListener('change', update);
+    form.addEventListener('change', event => { if (event.target !== search) update(); });
     form.addEventListener('submit', event => { event.preventDefault(); update(); void start(); });
     update();
     if (jump) root.querySelector('h1').focus();

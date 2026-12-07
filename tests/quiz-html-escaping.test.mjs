@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { escapeHTML } from '../app/modules/quiz/escape-html.js';
+import questionBank from '../app/data/questions/index.js';
 import { readFileSync } from 'node:fs';
 
 test('quiz text escapes HTML metacharacters but preserves regular text', () => {
@@ -28,9 +29,9 @@ test('answer cards can be activated by Enter or Space in every mode', () => {
     const source = readFileSync(new URL('../app/modules/quiz/modes/base.js', import.meta.url), 'utf8')
         .replace(/^import .*;\s*$/gm, '')
         .replace('export class BaseMode', 'class BaseMode');
-    const BaseMode = new Function('getState', 'escapeHTML',
+    const BaseMode = new Function('getState', 'escapeHTML', 'questionBank',
         source + '\nreturn BaseMode;'
-    )(() => ({ language: 'ru' }), escapeHTML);
+    )(() => ({ language: 'ru' }), escapeHTML, questionBank);
     const mode = new BaseMode();
     mode.questions = [{
         questionRU: 'Вопрос', optionsRU: ['Да', 'Нет'],
@@ -41,6 +42,10 @@ test('answer cards can be activated by Enter or Space in every mode', () => {
     assert.equal((classicHTML.match(/role="button"/g) || []).length, 2);
     assert.equal((classicHTML.match(/role="button" tabindex="0"/g) || []).length, 2);
     assert.match(classicHTML, /onkeydown="if\(event\.key==='Enter'/);
+    assert.equal(mode.getCategoryName('mythology', 'ru'), 'Мифология');
+    assert.equal(mode.getCategoryName('logic', 'en'), 'Logic');
+    assert.equal(mode.getCategoryIcon('logic'), '🧩');
+    assert.equal(mode.getCategoryIcon('toString'), '📚');
     mode.getAnswerHandler = () => 'duelAnswer(this)';
     assert.match(mode.renderQuestion(0), /window\.duelAnswer\(this\)/);
 });
