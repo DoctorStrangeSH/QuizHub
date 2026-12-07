@@ -1,3 +1,4 @@
+import { mountPreview } from 'quizhub-account';
 import bank from '../../app/data/questions/index.js';
 import { getState, setState } from '../../app/store/state.js';
 import { createDailyChallenge, getUtcDateKey } from '../../app/modules/quiz/daily-challenge.js';
@@ -47,6 +48,8 @@ let active = null;
 let chosen = { mode: 'classic', category: 'all', difficulty: 'mixed' };
 const text = () => tr[getState().language];
 const dateKey = () => getUtcDateKey(new Date());
+const account = mountPreview({ language: () => getState().language, currentMode: () => chosen.mode });
+const demoOnline = Boolean(document.querySelector('#spark-account'));
 
 function options(keys, names, current) {
     return keys.map((key, index) =>
@@ -55,8 +58,9 @@ function options(keys, names, current) {
 
 function syncHeader() {
     document.documentElement.lang = getState().language;
-    document.title = `QuizHub · ${text().subtitle}`;
-    brand.textContent = text().subtitle;
+    const subtitle = demoOnline ? (getState().language === 'en' ? 'Online preview · Spark' : 'Онлайн-тест · Spark') : text().subtitle;
+    document.title = `QuizHub · ${subtitle}`;
+    brand.textContent = subtitle;
     navigation.textContent = text().menu;
     languageLabel.textContent = text().language;
     language.value = getState().language;
@@ -82,7 +86,9 @@ function menu(jump = false) {
             <p data-daily-note hidden>${t.newDaily}</p>
             <button type="submit" class="btn-premium">${t.play}</button>
           </form>
-          <p class="offline-boundary">${t.boundary}</p>
+          <p class="offline-boundary">${demoOnline ? (getState().language === 'en'
+              ? 'Play as a guest or sync private personal records. No chat, public ranking or shared rewards.'
+              : 'Играй гостем или сохраняй личные рекорды. Чата, общего рейтинга и общих наград нет.') : t.boundary}</p>
           <p id="offline-error" role="status"></p>
         </div></section>`;
     const form = root.querySelector('form');
@@ -91,6 +97,7 @@ function menu(jump = false) {
         chosen = { mode: mode.value, category: category.value, difficulty: difficulty.value };
         category.disabled = difficulty.disabled = chosen.mode === 'daily';
         form.querySelector('[data-daily-note]').hidden = chosen.mode !== 'daily';
+        void account?.refresh();
     }
     form.addEventListener('change', update);
     form.addEventListener('submit', event => { event.preventDefault(); update(); void start(); });
@@ -115,6 +122,19 @@ async function start() {
         setState('gameSettings', chosen);
         next.getSaveStatusHTML = () => '';
         next.saveResults = async () => { next.saveStatus = 'practice'; return false; };
+        const uid = account?.session(), mode = chosen.mode;
+        if (uid) {
+            const showResults = next.showResults.bind(next);
+            let recorded = false;
+            next.showResults = (...args) => {
+                const result = showResults(...args);
+                if (!recorded && screenVersion === current && root.querySelector('.quiz-result')) {
+                    recorded = true;
+                    void account.save(uid, mode, next.score, () => screenVersion === current);
+                }
+                return result;
+            };
+        }
         await next.init(pool, { ...chosen, challengeDate: date });
         if (screenVersion !== current) { next.dispose(); return; }
         active = next;

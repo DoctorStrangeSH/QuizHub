@@ -1,0 +1,51 @@
+name: Spark online preview
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/spark-preview.yml'
+      - 'app/modules/spark/**'
+      - 'scripts/spark-preview/**'
+      - 'scripts/offline-playtest/**'
+      - 'scripts/build-offline-playtest.mjs'
+      - 'firebase.spark-preview.json'
+      - 'tests/**/spark-*'
+  push:
+    branches: [codex/quizhub-spark-online]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  spark-guest-and-account:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Build Spark candidate without a production project
+        run: |
+          npm install --prefix functions --no-audit --no-fund
+          npm install --no-save --no-package-lock --no-audit --no-fund firebase@12.19.0 playwright@1.58.2
+          npx playwright install --with-deps chromium
+          node scripts/build-offline-playtest.mjs --spark-preview
+          node scripts/build-offline-playtest.mjs
+      - name: Verify the offline artifact does not use a network
+        run: node scripts/offline-playtest-smoke.mjs
+      - name: Verify private cloud records in Firebase emulators
+        env:
+          GCLOUD_PROJECT: demo-quizhub-spark
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          npx --yes firebase-tools@15.38.1 emulators:exec \
+            --config firebase.spark-preview.json --project demo-quizhub-spark --only auth,firestore \
+            'node --test tests/spark-personal-records.test.mjs tests/spark-online-emulator.test.mjs && node scripts/spark-preview/smoke.mjs'
