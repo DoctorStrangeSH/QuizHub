@@ -25,6 +25,8 @@ export async function renderDashboard() {
     
     const categories = getCategoriesList(getState().language);
     const isEN = getState().language === 'en';
+    const selectedMode = ['classic', 'survival', 'time', 'duel'].includes(window.gameSettings?.mode)
+        ? window.gameSettings.mode : 'classic';
     const dailyDate = getUtcDateKey();
     const dailyCountdown = dailyResetCountdown(new Date(), getState().language);
     
@@ -38,7 +40,7 @@ export async function renderDashboard() {
     `).join('');
     
     return `
-        <div class="dashboard-layout">
+        <div class="dashboard-layout public-arcade">
             <div class="sidebar-overlay" id="sidebar-overlay" onclick="window.closeSidebar()"></div>
             <aside class="dashboard-sidebar glass-card" id="sidebar">
                 <div class="sidebar-header">
@@ -64,26 +66,69 @@ export async function renderDashboard() {
                 <div class="dashboard-content-wrapper">
                     <header class="mobile-header glass-card">
                         <button class="burger-btn" type="button" aria-label="Открыть меню" aria-controls="sidebar" aria-expanded="false" onclick="window.toggleSidebar()"><i class="bi bi-list" aria-hidden="true"></i></button>
-                        <span class="text-gradient fw-bold">QuizHub</span>
+                        <span class="arcade-wordmark"><img src="./app/assets/pwa/icon-192.png" alt="" width="30" height="30">QuizHub</span>
                         <div class="d-flex align-items-center gap-2">
                             <span class="level-badge">⭐ ${level}</span>
                             <span class="coins-badge">🪙 ${coins}</span>
                         </div>
                     </header>
-                    <section class="welcome-section glass-card animate-in">
-                        <div class="welcome-content">
-                            <div>
-                                <h1 class="welcome-title">С возвращением, <span class="text-gradient">${nickname}</span>!</h1>
-                                <p class="welcome-subtitle">Готов доказать свои знания?</p>
-                            </div>
-                            <div class="welcome-stats">
-                                <div class="mini-stat"><span class="mini-stat-value">⭐ ${level}</span><span class="mini-stat-label">Уровень</span></div>
-                                <div class="mini-stat"><span class="mini-stat-value">🪙 ${coins}</span><span class="mini-stat-label">Монет</span></div>
+                    <section class="spark-marquee glass-card" aria-labelledby="arcade-title">
+                       <div class="spark-marquee-copy">
+                           <span class="spark-kicker">QUIZHUB ARCADE</span>
+                           <h1 id="arcade-title">${isEN ? 'Choose your game' : 'Выбери свою игру'}</h1>
+                           <p>${isEN ? 'Welcome back, ' : 'С возвращением, '}<strong>${nickname}</strong>!</p>
+                           <div class="spark-player">
+                               <span><i class="bi bi-star-fill" aria-hidden="true"></i> ${isEN ? 'Level' : 'Уровень'} ${level}</span>
+                               <span><i class="bi bi-coin" aria-hidden="true"></i> ${coins} ${isEN ? 'coins' : 'монет'}</span>
+                           </div>
+                       </div>
+                    </section>
+                    <section class="game-section">
+                        <h2 class="section-heading" id="arcade-mode-title">${isEN ? 'Game modes' : 'Режимы игры'}</h2>
+                        <div class="spark-mode-grid" role="group" aria-labelledby="arcade-mode-title">
+                            <button type="button" class="selector-btn spark-mode ${selectedMode === 'classic' ? 'active' : ''}" data-mode="classic" aria-pressed="${selectedMode === 'classic'}" onclick="window.selectMode(this)">
+                                <img src="./app/assets/art/cabinets/classic.png" width="144" height="144" alt="">
+                                <span class="spark-mode-label"><strong>${isEN ? 'Classic' : 'Классика'}</strong><small>${isEN ? 'At your own pace' : 'В своём темпе'}</small></span>
+                                <span class="spark-mode-check" aria-hidden="true">✓</span>
+                            </button>
+                            <button type="button" class="selector-btn spark-mode ${selectedMode === 'survival' ? 'active' : ''}" data-mode="survival" aria-pressed="${selectedMode === 'survival'}" onclick="window.selectMode(this)">
+                                <img src="./app/assets/art/cabinets/survival.png" width="144" height="144" alt="">
+                                <span class="spark-mode-label"><strong>${isEN ? 'Survival' : 'Выживание'}</strong><small>${isEN ? 'Keep your lives' : 'Береги жизни'}</small></span>
+                                <span class="spark-mode-check" aria-hidden="true">✓</span>
+                            </button>
+                            <button type="button" class="selector-btn spark-mode ${selectedMode === 'time' ? 'active' : ''}" data-mode="time" aria-pressed="${selectedMode === 'time'}" onclick="window.selectMode(this)">
+                                <img src="./app/assets/art/cabinets/time.png" width="144" height="144" alt="">
+                                <span class="spark-mode-label"><strong>${isEN ? 'Time trial' : 'На время'}</strong><small>${isEN ? 'Beat the clock' : 'Гонка с таймером'}</small></span>
+                                <span class="spark-mode-check" aria-hidden="true">✓</span>
+                            </button>
+                            <button type="button" class="selector-btn spark-mode ${selectedMode === 'duel' ? 'active' : ''}" data-mode="duel" aria-pressed="${selectedMode === 'duel'}" onclick="window.selectMode(this)">
+                                <img src="./app/assets/art/cabinets/duel.png" width="144" height="144" alt="">
+                                <span class="spark-mode-label"><strong>${isEN ? 'Duel' : 'Дуэль'}</strong><small>${isEN ? 'Play against AI' : 'Матч против ИИ'}</small></span>
+                                <span class="spark-mode-check" aria-hidden="true">✓</span>
+                            </button>
+                        </div>
+                        <div class="spark-round-options">
+                        <div class="selector-row glass-card">
+                            <div class="selector-label">${isEN ? 'Difficulty' : 'Сложность'}</div>
+                            <div class="selector-options">
+                                <button class="selector-btn diff-btn active" data-difficulty="easy" onclick="window.selectDifficulty(this)">${isEN ? 'Easy' : 'Лёгкий'}</button>
+                                <button class="selector-btn diff-btn" data-difficulty="medium" onclick="window.selectDifficulty(this)">${isEN ? 'Medium' : 'Средний'}</button>
+                                <button class="selector-btn diff-btn" data-difficulty="hard" onclick="window.selectDifficulty(this)">${isEN ? 'Hard' : 'Сложный'}</button>
                             </div>
                         </div>
-                    </section>
+                        <div class="selector-row glass-card">
+                            <div class="selector-label">${isEN ? 'Category' : 'Категория'}</div>
+                            <div class="category-display">
+                                <button class="category-trigger" type="button" aria-haspopup="dialog" aria-controls="category-modal" onclick="window.openCategoryModal()">
+                                    <span id="selected-category-display">🔬 Наука</span>
+                                    <span class="category-arrow">▾</span>
+                                </button>
+                            </div>
+                        </div>
+                        </div>
+                        <button class="play-btn" type="button" onclick="window.startGame()"><i class="bi bi-play-fill" aria-hidden="true"></i> ${isEN ? 'Play' : 'Играть'} <span class="play-btn-arrow" aria-hidden="true">↗︎</span></button>
                     <section class="daily-challenge-card glass-card animate-in" aria-labelledby="daily-challenge-title">
-                        <div class="daily-challenge-art" aria-hidden="true"><i class="bi bi-calendar2-week"></i></div>
+                        <div class="daily-challenge-art" aria-hidden="true"><img src="./app/assets/art/cabinets/daily.png" width="144" height="144" alt=""></div>
                         <div class="daily-challenge-content">
                             <div class="daily-challenge-meta">${isEN ? 'DAILY CHALLENGE' : 'ЕЖЕДНЕВНОЕ ИСПЫТАНИЕ'} <span id="daily-challenge-date">${dailyDate}</span></div>
                             <h2 id="daily-challenge-title">${isEN ? 'A new challenge every day' : 'Новое испытание каждый день'}</h2>
@@ -93,35 +138,6 @@ export async function renderDashboard() {
                             <small>${isEN ? 'Preview mode: special rewards will be enabled after server verification.' : 'Предпросмотр: особые награды появятся после подключения серверной проверки.'}</small>
                         </div>
                     </section>
-                    <section class="game-section">
-                        <h2 class="section-heading"><i class="bi bi-controller" aria-hidden="true"></i> Новая игра</h2>
-                        <div class="selector-row glass-card">
-                            <div class="selector-label">Режим</div>
-                            <div class="selector-options">
-                                <button class="selector-btn active" data-mode="classic" onclick="window.selectMode(this)">🎯 Классика</button>
-                                <button class="selector-btn" data-mode="survival" onclick="window.selectMode(this)">💀 Выживание</button>
-                                <button class="selector-btn" data-mode="time" onclick="window.selectMode(this)">⏱️ На время</button>
-                                <button class="selector-btn" data-mode="duel" onclick="window.selectMode(this)">⚔️ Дуэль</button>
-                            </div>
-                        </div>
-                        <div class="selector-row glass-card">
-                            <div class="selector-label">Сложность</div>
-                            <div class="selector-options">
-                                <button class="selector-btn diff-btn active" data-difficulty="easy" onclick="window.selectDifficulty(this)">🟢 Лёгкий</button>
-                                <button class="selector-btn diff-btn" data-difficulty="medium" onclick="window.selectDifficulty(this)">🟡 Средний</button>
-                                <button class="selector-btn diff-btn" data-difficulty="hard" onclick="window.selectDifficulty(this)">🔴 Сложный</button>
-                            </div>
-                        </div>
-                        <div class="selector-row glass-card">
-                            <div class="selector-label">Категория</div>
-                            <div class="category-display">
-                                <button class="category-trigger" type="button" aria-haspopup="dialog" aria-controls="category-modal" onclick="window.openCategoryModal()">
-                                    <span id="selected-category-display">🔬 Наука</span>
-                                    <span class="category-arrow">▾</span>
-                                </button>
-                            </div>
-                        </div>
-                        <button class="play-btn" type="button" onclick="window.startGame()"><i class="bi bi-play-fill" aria-hidden="true"></i> ИГРАТЬ <span class="play-btn-arrow" aria-hidden="true">↗</span></button>
                         <div class="quick-stats">
                             <div class="row g-3">
                                 <div class="col-6 col-md-3"><div class="stat-mini-card glass-card text-center"><span class="stat-mini-value text-gradient">${quizzesCompleted}</span><span class="stat-mini-label">Квизов</span></div></div>
@@ -156,6 +172,16 @@ export async function renderDashboard() {
 
 export function attachDashboardListeners() {
     if (!window.gameSettings) window.gameSettings = { mode: 'classic', difficulty: 'easy', category: 'science' };
+
+    const chosen = document.querySelector('.spark-mode[aria-pressed="true"]');
+    if (chosen && window.gameSettings.mode !== chosen.dataset.mode) {
+        window.gameSettings = { mode: chosen.dataset.mode, difficulty: 'easy', category: 'science' };
+    }
+    document.querySelectorAll('.diff-btn').forEach(button => {
+        const selected = button.dataset.difficulty === window.gameSettings.difficulty;
+        button.classList.toggle('active', selected);
+        button.setAttribute('aria-pressed', String(selected));
+    });
 
     if (window.__dailyChallengeTimer) clearInterval(window.__dailyChallengeTimer);
     const refreshDailyCountdown = () => {

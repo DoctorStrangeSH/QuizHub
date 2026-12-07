@@ -34,7 +34,7 @@ test('favicon, standard and maskable images are PNGs at their advertised sizes',
 });
 
 test('offline app shell refreshes the icon family and Midnight Arcade stylesheet', () => {
-  assert.match(worker, /quizhub-v9/);
+  assert.match(worker, /quizhub-v10/);
   assert.match(worker, /new Request\(url, \{ cache: 'reload' \}\)/);
   assert.match(worker, /app\/styles\/midnight-arcade\.css/);
   assert.ok(worker.includes((iconPath + 'favicon.png').slice(2)));

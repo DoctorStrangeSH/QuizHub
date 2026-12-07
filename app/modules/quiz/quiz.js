@@ -91,6 +91,11 @@ export async function renderQuiz() {
     
     // Создаём режим только после проверки наличия вопросов.
     const mode = createMode(settings.mode);
+    if (settings.mode === 'duel') {
+        mode.modeArt = (key) => ['ai', 'player'].includes(key)
+            ? `<img class="spark-duel-avatar" src="./app/assets/art/cabinets/${key}.png" alt="" width="32" height="32">`
+            : '';
+    }
     currentMode = mode;
     
     // Инициализируем режим

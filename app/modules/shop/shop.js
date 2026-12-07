@@ -3,9 +3,19 @@ import { auth, db, doc, getDoc, updateDoc, increment, arrayUnion } from '../../f
 import { SHOP_ITEMS } from './shop-data.js';
 import { getOrCreateShopOperationId, clearShopOperationId } from './shop-operation-id.js';
 
+const shelves = [
+    ['themes', 'Темы', 'Themes', 'palette'],
+    ['frames', 'Рамки', 'Frames', 'bounding-box'],
+    ['particles', 'Частицы', 'Particles', 'stars'],
+    ['bonuses', 'Бонусы', 'Boosts', 'lightning-charge-fill']
+];
+const shelfArt = { themes: 'layout-text-window', frames: 'person-fill', particles: 'stars', bonuses: 'lightning-charge-fill' };
+const mint = (isRU) => isRU ? 'монет' : 'coins';
+
 export function renderShop() {
+    const isRU = getState().language !== 'en';
     return `
-        <div class="dashboard-layout">
+        <div class="dashboard-layout public-arcade spark-shop">
             <div class="sidebar-overlay" id="sidebar-overlay" onclick="window.closeSidebar()"></div>
             <aside class="dashboard-sidebar glass-card" id="sidebar">
                 <div class="sidebar-header"><div class="sidebar-logo arcade-mark" aria-hidden="true"><i class="bi bi-hexagon-fill"></i><span>Q</span></div><h3 class="sidebar-title text-gradient">QuizHub</h3></div>
@@ -26,31 +36,43 @@ export function renderShop() {
             </aside>
             <main class="dashboard-main">
                 <div class="dashboard-content-wrapper">
-                    <header class="mobile-header glass-card"><button class="burger-btn" type="button" aria-label="Открыть меню" aria-controls="sidebar" aria-expanded="false" onclick="window.toggleSidebar()"><i class="bi bi-list" aria-hidden="true"></i></button><span class="text-gradient fw-bold">QuizHub</span><div id="shop-coins-display"><span class="coins-badge">🪙 0</span></div></header>
-                    <div class="shop-header glass-card animate-in"><div class="collection-eyebrow"><i class="bi bi-stars" aria-hidden="true"></i> КОЛЛЕКЦИЯ</div><h3 class="mb-0 fw-bold"><i class="bi bi-bag-heart" aria-hidden="true"></i> Магазин</h3><p class="collection-subtitle">Украшай профиль и выбирай свой стиль игры.</p></div>
-                    <div class="shop-tabs glass-card animate-in animate-in-delay-1">
-                        <button class="shop-tab active" data-tab="themes" onclick="window.switchShopTab('themes', this)">🎨 Темы</button>
-                        <button class="shop-tab" data-tab="frames" onclick="window.switchShopTab('frames', this)">🖼️ Рамки</button>
-                        <button class="shop-tab" data-tab="particles" onclick="window.switchShopTab('particles', this)">✨ Частицы</button>
-                        <button class="shop-tab" data-tab="bonuses" onclick="window.switchShopTab('bonuses', this)">🎁 Бонусы</button>
+                    <header class="mobile-header glass-card"><button class="burger-btn" type="button" aria-label="Открыть меню" aria-controls="sidebar" aria-expanded="false" onclick="window.toggleSidebar()"><i class="bi bi-list" aria-hidden="true"></i></button><span class="arcade-wordmark"><img src="./app/assets/pwa/icon-192.png" alt="" width="30" height="30">QuizHub</span></header>
+                    <header class="shop-header spark-marquee spark-shop-marquee glass-card">
+                        <div class="spark-marquee-copy">
+                            <div class="collection-eyebrow spark-kicker">${isRU ? 'КОЛЛЕКЦИЯ' : 'COLLECTION'}</div>
+                            <h1>${isRU ? 'Магазин' : 'Shop'}</h1>
+                            <p class="collection-subtitle">${isRU ? 'Настрой оформление профиля и выбери бонусы для следующих игр.' : 'Style your profile and pick boosts for your next rounds.'}</p>
+                            <div id="shop-coins-display" class="spark-player" aria-live="polite">${isRU ? 'Проверяем баланс…' : 'Checking balance…'}</div>
+                        </div>
+                    </header>
+                    <div class="shop-tabs glass-card" role="group" aria-label="${isRU ? 'Разделы магазина' : 'Shop sections'}">
+                        ${shelves.map(([id, ru, en, icon], i) => `<button type="button" class="shop-tab ${i === 0 ? 'active' : ''}" data-tab="${id}" aria-pressed="${i === 0}" onclick="window.switchShopTab('${id}', this)"><i class="bi bi-${icon}" aria-hidden="true"></i><span>${isRU ? ru : en}</span></button>`).join('')}
                     </div>
-                    <div id="shop-items" class="shop-items animate-in animate-in-delay-2"><div class="text-center py-4"><div class="loading-spinner"></div></div></div>
+                    <section id="shop-items" class="shop-items" data-shop-tab="themes" aria-label="${isRU ? 'Товары' : 'Items'}"><p class="spark-shop-notice" role="status">${isRU ? 'Загружаем товары…' : 'Loading items…'}</p></section>
                 </div>
             </main>
         </div>
     `;
 }
 
+let latestShopRead = 0;
+
 export async function loadShopItems(tab = 'themes') {
     const user = auth.currentUser;
-    if (!user) return;
+    const container = document.getElementById('shop-items');
+    const balance = document.getElementById('shop-coins-display');
+    if (!user || !container || !balance || container.dataset.shopTab !== tab) return;
+    const read = ++latestShopRead;
+    const stillCurrent = () => read === latestShopRead && container.isConnected &&
+        container.dataset.shopTab === tab && auth.currentUser?.uid === user.uid;
     const lang = getState().language;
     const isRU = lang === 'ru';
     try {
         const userDoc = await getDoc(doc(db, 'users', user.uid));
         const profile = userDoc.exists() ? userDoc.data() : {};
         const coins = profile.coins || 0;
-        document.getElementById('shop-coins-display').innerHTML = `<span class="coins-badge">🪙 ${coins}</span>`;
+        if (!stillCurrent()) return;
+        balance.innerHTML = `<span><i class="bi bi-coin" aria-hidden="true"></i> ${new Intl.NumberFormat(lang).format(Number(coins) || 0)} <small>${mint(isRU)}</small></span>`;
         const ownedThemes = profile.ownedThemes || ['theme_default', 'theme_light'];
         const ownedFrames = profile.ownedFrames || ['frame_default'];
         const ownedParticles = profile.ownedParticles || ['particles_default'];
@@ -63,35 +85,57 @@ export async function loadShopItems(tab = 'themes') {
         else if (tab === 'frames') items = SHOP_ITEMS.frames;
         else if (tab === 'particles') items = SHOP_ITEMS.particles;
         else items = SHOP_ITEMS.bonuses;
-        const container = document.getElementById('shop-items');
-        if (!container) return;
         container.innerHTML = items.map(item => {
             const name = isRU ? item.nameRU : item.nameEN;
             const desc = isRU ? item.descRU : item.descEN;
+            const graphic = tab === 'themes'
+                ? '<span class="spark-theme-sample"><b></b><b></b><b></b><b></b></span>'
+                : tab === 'bonuses'
+                    ? `<span class="spark-boost-sample">${item.id === 'bonus_fifty' ? '50/50' : item.id === 'bonus_skip' ? '→' : '×2'}</span>`
+                    : `<i class="bi bi-${shelfArt[tab]}"></i>`;
+            const preview = `<span class="spark-shop-art" data-item="${item.id}" data-shelf="${tab}" aria-hidden="true">${graphic}</span>`;
+            const buyLabel = coins >= item.price ? (isRU ? 'Купить' : 'Buy') : (isRU ? 'Не хватает монет' : 'Need more coins');
+            const price = `${item.price} ${mint(isRU)}`;
             if (tab === 'bonuses') {
                 const isActive = activeBonuses[item.effect] && activeBonuses[item.effect] > Date.now();
                 let btn;
                 if (item.duration === 0) {
                     btn = `<button type="button" class="shop-btn cant-buy" disabled>${isRU ? 'Пока недоступно' : 'Not available yet'}</button>`;
-                } else if (isActive) { const r = Math.ceil((activeBonuses[item.effect] - Date.now()) / 60000); btn = `<button class="shop-btn equipped">✅ Активен (${r} мин)</button>`; }
-                else { const c = coins >= item.price; btn = `<button class="shop-btn buy ${c ? '' : 'cant-buy'}" onclick="window.buyBonus('${item.id}')" ${c ? '' : 'disabled'}>🛒 ${item.price} 🪙</button>`; }
-                return `<div class="shop-item glass-card ${isActive ? 'equipped-item' : ''}"><div class="shop-item-icon">${item.icon}</div><div class="shop-item-info"><h4 class="shop-item-name">${name}</h4><p class="shop-item-desc">${desc}</p></div><div class="shop-item-action">${btn}</div></div>`;
+                } else if (isActive) { const r = Math.ceil((activeBonuses[item.effect] - Date.now()) / 60000); btn = `<span class="shop-btn equipped">${isRU ? `Активен · ${r} мин` : `Active · ${r} min`}</span>`; }
+                else { const c = coins >= item.price; btn = `<button class="shop-btn buy ${c ? '' : 'cant-buy'}" onclick="window.buyBonus('${item.id}')" ${c ? '' : 'disabled'}>${buyLabel} · ${price}</button>`; }
+                return `<div class="shop-item glass-card ${isActive ? 'equipped-item' : ''}">${preview}<div class="shop-item-info"><h4 class="shop-item-name">${name}</h4><p class="shop-item-desc">${desc}</p></div><div class="shop-item-action">${btn}</div></div>`;
             }
             let isOwned, isEquipped;
             if (tab === 'themes') { isOwned = ownedThemes.includes(item.id); isEquipped = equippedTheme === item.id; }
             else if (tab === 'frames') { isOwned = ownedFrames.includes(item.id); isEquipped = equippedFrame === item.id; }
             else { isOwned = ownedParticles.includes(item.id); isEquipped = equippedParticles === item.id; }
             let btn;
-            if (isEquipped) btn = '<button class="shop-btn equipped">✅ Используется</button>';
-            else if (isOwned) btn = `<button class="shop-btn equip" onclick="window.equipItem('${item.id}','${tab}')">✨ Применить</button>`;
-            else if (item.price === 0) btn = '<button class="shop-btn equipped">✅ Бесплатно</button>';
-            else { const c = coins >= item.price; btn = `<button class="shop-btn buy ${c ? '' : 'cant-buy'}" onclick="window.buyItem('${item.id}',${item.price},'${tab}')" ${c ? '' : 'disabled'}>🛒 ${item.price} 🪙</button>`; }
-            return `<div class="shop-item glass-card ${isEquipped ? 'equipped-item' : ''}"><div class="shop-item-icon">${item.icon}</div><div class="shop-item-info"><h4 class="shop-item-name">${name}</h4><p class="shop-item-desc">${desc}</p></div><div class="shop-item-action">${btn}</div></div>`;
+            if (isEquipped) btn = `<span class="shop-btn equipped">${isRU ? 'Используется' : 'Equipped'}</span>`;
+            else if (isOwned) btn = `<button class="shop-btn equip" onclick="window.equipItem('${item.id}','${tab}')">${isRU ? 'Применить' : 'Equip'}</button>`;
+            else if (item.price === 0) btn = `<span class="shop-btn equipped">${isRU ? 'Бесплатно' : 'Free'}</span>`;
+            else { const c = coins >= item.price; btn = `<button class="shop-btn buy ${c ? '' : 'cant-buy'}" onclick="window.buyItem('${item.id}',${item.price},'${tab}')" ${c ? '' : 'disabled'}>${buyLabel} · ${price}</button>`; }
+            return `<div class="shop-item glass-card ${isEquipped ? 'equipped-item' : ''}">${preview}<div class="shop-item-info"><h4 class="shop-item-name">${name}</h4><p class="shop-item-desc">${desc}</p></div><div class="shop-item-action">${btn}</div></div>`;
         }).join('');
-    } catch (error) { console.error('Ошибка загрузки магазина:', error); }
+    } catch (error) {
+        if (stillCurrent()) {
+            container.innerHTML = `<p class="spark-shop-notice" role="status">${isRU ? 'Не удалось загрузить товары.' : 'Could not load items.'} <button class="shop-btn" type="button" data-retry>${isRU ? 'Повторить' : 'Retry'}</button></p>`;
+            container.querySelector('[data-retry]').addEventListener('click', () => loadShopItems(tab), { once: true });
+        }
+        console.error('Ошибка загрузки магазина:', error);
+    }
 }
 
-window.switchShopTab = (tab, el) => { document.querySelectorAll('.shop-tab').forEach(t => { t.classList.remove('active'); t.setAttribute('aria-selected', 'false'); }); el.classList.add('active'); el.setAttribute('aria-selected', 'true'); loadShopItems(tab); };
+window.switchShopTab = (tab, el) => {
+    const container = document.getElementById('shop-items');
+    if (!container || !shelves.some(([id]) => id === tab)) return;
+    document.querySelectorAll('.shop-tab').forEach(button => {
+        button.classList.toggle('active', button === el);
+        button.setAttribute('aria-pressed', String(button === el));
+    });
+    container.dataset.shopTab = tab;
+    container.innerHTML = `<p class="spark-shop-notice" role="status">${getState().language === 'en' ? 'Loading items…' : 'Загружаем товары…'}</p>`;
+    loadShopItems(tab);
+};
 
 function isShopPreviewRequested() {
     const params = new URLSearchParams(window.location.search);
@@ -257,6 +301,14 @@ if (savedTheme) applyTheme(savedTheme);
 
 export function attachShopListeners() {
     loadShopItems('themes');
-    window.toggleSidebar = () => { document.getElementById('sidebar').classList.toggle('open'); document.getElementById('sidebar-overlay').classList.toggle('open'); };
-    window.closeSidebar = () => { document.getElementById('sidebar').classList.remove('open'); document.getElementById('sidebar-overlay').classList.remove('open'); };
+    window.toggleSidebar = () => {
+        const open = document.getElementById('sidebar').classList.toggle('open');
+        document.getElementById('sidebar-overlay').classList.toggle('open', open);
+        document.querySelector('.burger-btn')?.setAttribute('aria-expanded', String(open));
+    };
+    window.closeSidebar = () => {
+        document.getElementById('sidebar').classList.remove('open');
+        document.getElementById('sidebar-overlay').classList.remove('open');
+        document.querySelector('.burger-btn')?.setAttribute('aria-expanded', 'false');
+    };
 }

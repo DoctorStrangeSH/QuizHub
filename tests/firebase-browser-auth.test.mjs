@@ -185,3 +185,87 @@ test('real browser: password reset email request and new-password sign-in', { ti
         await browser.close();
     }
 });
+
+test('Spark-style public lobby and shop preserve navigation and purchases', { timeout: 110000 }, async () => {
+    assert.ok(process.env.FIREBASE_AUTH_EMULATOR_HOST && process.env.FIRESTORE_EMULATOR_HOST);
+    const browser = await chromium.launch({
+        headless: true,
+        ...(process.env.QUIZHUB_CHROMIUM_PATH && { executablePath: process.env.QUIZHUB_CHROMIUM_PATH })
+    });
+    try {
+        const page = await browser.newPage({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block', reducedMotion: 'reduce' });
+        const runtimeErrors = [];
+        page.on('pageerror', error => runtimeErrors.push(error.message));
+        const email = 'arcade-' + Date.now() + '@example.test';
+        await page.goto(url);
+        await page.locator('#auth-form').waitFor({ timeout: 25000 });
+        await page.evaluate(() => window.switchAuthMode());
+        await page.locator('#auth-password[autocomplete="new-password"]').waitFor();
+        await page.locator('#auth-email').fill(email);
+        await page.locator('#auth-password').fill('Local-arcade-5823');
+        await page.locator('#auth-form button[type="submit"]').click();
+        const identity = await waitForIdentity(page);
+        assert.equal(identity.projectId, project, 'No production account access');
+        await page.locator('#profile-form').waitFor({ timeout: 20000 });
+        await page.locator('#nickname-input').fill('Arc' + Date.now().toString(36));
+        await page.locator('#check-nickname-btn').click();
+        await page.locator('#save-profile-btn:not([disabled])').click();
+        await page.locator('.spark-marquee #arcade-title').waitFor({ timeout: 20000 });
+        const closeReward = page.locator('#daily-popup-container').getByRole('button', { name: /позже|later/i });
+        if (await closeReward.isVisible()) await closeReward.click();
+        // Keep the preview state independent of the account's seed balance.
+        await page.evaluate(async () => {
+            const {auth, db, doc, updateDoc} = await import('./app/firebase-config.js');
+            const ref = doc(db, 'users', auth.currentUser.uid);
+            await updateDoc(ref, { coins: 900 });
+            document.getElementById('daily-popup-container')?.remove();
+        });
+        const duel = page.locator('.spark-mode[data-mode="duel"]');
+        const hard = page.locator('.diff-btn[data-difficulty="hard"]');
+        await duel.click();
+        await hard.click();
+        assert.equal(await duel.getAttribute('aria-pressed'), 'true');
+        assert.equal(await hard.getAttribute('aria-pressed'), 'true');
+        assert.equal(await page.locator('.spark-mode[aria-pressed="true"]').count(), 1);
+        for (const image of await page.locator('.spark-mode img, .daily-challenge-art img').all()) {
+            assert.equal(await image.evaluate(async x => { await x.decode(); return x.naturalWidth; }), 144);
+        }
+        for (const width of [320, 390, 768, 1440]) {
+            await page.setViewportSize({ width, height: 875 });
+            assert.ok(await page.evaluate(() => document.querySelector('.dashboard-main').scrollWidth <= document.querySelector('.dashboard-main').clientWidth + 1), 'Lobby overflows at ' + width);
+        }
+        if (process.env.QUIZHUB_ARCADE_SCREENSHOTS) {
+            await page.setViewportSize({ width: 390, height: 1100 });
+            await page.screenshot({ path: process.env.QUIZHUB_ARCADE_SCREENSHOTS + '/lobby.png' });
+        }
+        await page.locator('.play-btn').click();
+        await page.locator('.question-text').waitFor({ timeout: 16000 });
+        assert.equal(await page.evaluate(() => window.gameSettings.mode), 'duel');
+        assert.equal(await page.locator('.spark-duel-avatar').count(), 2);
+        await page.evaluate(() => window.navigateTo('shop'));
+        await page.locator('.spark-shop [data-item="theme_ocean"]').waitFor();
+        assert.match(await page.locator('#shop-coins-display').innerText(), /900/);
+        for (const shelf of ['frames', 'particles', 'bonuses', 'themes']) {
+            const button = page.locator('.shop-tab[data-tab="' + shelf + '"]');
+            await button.click();
+            await page.locator('.spark-shop-art[data-shelf="' + shelf + '"]').first().waitFor();
+            assert.equal(await button.getAttribute('aria-pressed'), 'true');
+            assert.equal(await page.locator('.shop-tab[aria-pressed="true"]').count(), 1);
+        }
+        const ocean = page.locator('.shop-item').filter({has: page.locator('[data-item="theme_ocean"]')});
+        await ocean.getByRole('button', {name: /купить|buy/i}).click();
+        await ocean.locator('.shop-btn.equipped').waitFor();
+        assert.match(await page.locator('#shop-coins-display').innerText(), /400/);
+        for (const width of [320, 390, 768, 1440]) {
+            await page.setViewportSize({ width, height: 875 });
+            assert.ok(await page.evaluate(() => document.querySelector('.dashboard-main').scrollWidth <= document.querySelector('.dashboard-main').clientWidth + 1), 'Shop overflows at ' + width);
+        }
+        if (process.env.QUIZHUB_ARCADE_SCREENSHOTS) {
+            await page.setViewportSize({ width: 390, height: 1100 });
+            await page.screenshot({ path: process.env.QUIZHUB_ARCADE_SCREENSHOTS + '/shop.png' });
+        }
+        assert.deepEqual(runtimeErrors, []);
+    } finally {
+        await browser.close();
+    }
+});
