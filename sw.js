@@ -1,10 +1,10 @@
-const CACHE_NAME = 'quizhub-v9';
+const CACHE_NAME = 'quizhub-v10';
 const SCOPE = new URL(self.registration.scope);
 const scoped = (path) => new URL(path, SCOPE).href;
 const OFFLINE_PAGE = scoped('offline.html');
 const CORE_ASSETS = [
     'manifest.json', 'app/styles/themes.css', 'app/styles/main.css',
-    'app/styles/midnight-arcade.css', 'app/assets/pwa/favicon.png',
+    'app/styles/midnight-arcade.css', 'app/styles/spark-arcade-public.css', 'app/assets/pwa/favicon.png',
     'app/assets/pwa/icon-192.png', 'app/assets/pwa/icon-512.png',
     'app/assets/pwa/icon-maskable-512.png', 'app/locales/ru.json', 'app/locales/en.json'
 ].map(scoped);

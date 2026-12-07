@@ -20,7 +20,7 @@ test('shop has responsive item cards with clear equipped, affordable and disable
   for (const selector of ['.shop-items { display: grid','.shop-item.equipped-item','.shop-btn.buy','.shop-btn.equip','.shop-btn.cant-buy:disabled']) {
     assert.ok(css.includes(selector), 'missing store treatment: ' + selector);
   }
-  assert.ok(shop.includes("setAttribute('aria-selected', 'true')"));
+  assert.ok(shop.includes("setAttribute('aria-pressed', String(button === el))"));
   assert.ok(shop.includes('item.price'));
 });
 

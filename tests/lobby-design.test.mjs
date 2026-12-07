@@ -40,3 +40,14 @@ test('category picker is a modal grid of keyboard-operable buttons', () => {
   assert.match(styles, /\.category-modal-body \{ display: grid/);
   assert.match(styles, /grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
 });
+
+test('public lobby shares the exact original Spark raster icons', () => {
+  const icons = JSON.parse(readFileSync(new URL('../scripts/offline-playtest/mode-icons.json', import.meta.url), 'utf8'));
+  for (const mode of ['classic', 'duel', 'survival', 'time', 'daily', 'ai', 'player']) {
+    const png = readFileSync(new URL('../app/assets/art/cabinets/' + mode + '.png', import.meta.url));
+    assert.deepEqual(png, Buffer.from(icons[mode], 'base64'), mode);
+  }
+  assert.match(dashboard, /spark-marquee/);
+  assert.match(dashboard, /spark-mode-grid/);
+  assert.match(dashboard, /window\.selectMode\(this\)/);
+});

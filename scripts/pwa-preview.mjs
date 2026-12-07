@@ -54,7 +54,7 @@ try {
       const page = await context.newPage();
       await page.goto(new URL('offline.html', start).href);
       await page.evaluate(async () => {
-        const previous = await caches.open('quizhub-v8');
+        const previous = await caches.open('quizhub-v9');
         await previous.put(new URL('index.html', location.href), new Response('old shell'));
         await caches.open('other-app-cache');
       });
@@ -63,7 +63,7 @@ try {
       await page.locator('.splash-retry:not([hidden])').waitFor({ timeout: 15000 });
       await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller), { timeout: 15000 });
 
-      assert.deepEqual((await page.evaluate(() => caches.keys())).sort(), ['other-app-cache', 'quizhub-v9']);
+      assert.deepEqual((await page.evaluate(() => caches.keys())).sort(), ['other-app-cache', 'quizhub-v10']);
 
       const cdp = await context.newCDPSession(page);
       const { installabilityErrors } = await cdp.send('Page.getInstallabilityErrors');
@@ -97,7 +97,7 @@ try {
       assert.equal(await page.locator('#initial-splash').count(), 0);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 2), false);
       assert.equal(await page.evaluate(async () => {
-        const cache = await caches.open('quizhub-v9');
+        const cache = await caches.open('quizhub-v10');
         return (await cache.keys()).some(request => new URL(request.url).pathname.endsWith('index.html'));
       }), false, 'no cached startup shell');
 

@@ -140,7 +140,7 @@ test('shop shows unsupported bonuses as unavailable in both languages and never 
         .replace(/^import .*;$/gm,'')
         .replace(/^export /gm,'');
     const win = {};
-    const elements = new Map(['shop-coins-display','shop-items'].map(id=>[id,{ innerHTML: '' }]));
+    const elements = new Map(['shop-coins-display','shop-items'].map(id=>[id,{ innerHTML: '', isConnected: true, dataset: { shopTab: 'bonuses' } }]));
     const notices = [];
     let reads = 0;
     let language = 'ru';
