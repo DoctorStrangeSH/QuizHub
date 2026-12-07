@@ -103,7 +103,7 @@ jobs:
       - name: Verify legacy private, social and game data preservation
         run: node --experimental-default-type=module --test tests/legacy-data-preservation.test.mjs
       - name: Verify repository-derived Firestore migration inventory
-        run: node --experimental-default-type=module --test tests/firestore-migration-inventory.test.mjs
+        run: node --experimental-default-type=module --test tests/firestore-migration-inventory.test.mjs tests/legacy-chat-cutover-audit.test.mjs
       - name: Test read-only live Firestore inventory collector
         run: node --test tests/firestore-live-inventory.test.mjs
       - name: Check guarded Firestore inventory CLI syntax
