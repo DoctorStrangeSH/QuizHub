@@ -147,3 +147,10 @@ body[data-cabinet] .quiz-result .arcade-emblem {
   .arcade-mode-text small { font-size:.67rem; }
   .arcade-mode:has(input:checked)::after { inset:3px 4px auto auto; width:12px; height:12px; font-size:9px; }
 }
+/* Borderless glyphs: identical optical size without a second frame inside each card. */
+.arcade-mode img { width:64px; }
+.arcade-badge-icon { width:25px; height:25px; }
+.arcade-duel-avatar { width:29px; height:29px; }
+.arcade-mode:has(input:checked) { box-shadow:none; }
+@media (max-width:760px) { .arcade-mode img { width:51px; } }
+@media (max-width:460px) { .arcade-mode img { width:36px; } }
