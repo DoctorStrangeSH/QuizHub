@@ -31,6 +31,8 @@ const questions = Object.fromEntries(realPrompts.map(prompt => {
   assert.ok(question?.explanationRU && question?.explanationEN, prompt);
   return [prompt, { ...question, category: 'science' }];
 }));
+const categoryMetadata = Object.fromEntries(Object.entries(questionBank).map(([id, {nameRU, nameEN, icon}]) =>
+  [id, {nameRU, nameEN, icon}]));
 const outputDir = 'artifacts/quizhub-preview';
 mkdirSync(outputDir, { recursive: true });
 
@@ -53,14 +55,14 @@ async function checkRound(context, { viewport, language, modeKey, testCase }) {
     await page.route(baseUrl, route => route.fulfill({ contentType: 'text/html', body: shell }));
     if (modeKey === 'time') await page.clock.install();
     await page.goto(baseUrl, { waitUntil: 'domcontentloaded', timeout: 30000 });
-    await page.evaluate(async ({ modeSource, questions, language, modeKey }) => {
+    await page.evaluate(async ({ modeSource, questions, language, modeKey, categoryMetadata }) => {
       const getState = () => ({ language, gameSettings: { difficulty: 'easy' } });
       const escapeHTML = value => String(value).replaceAll('&', '&amp;')
         .replaceAll('<', '&lt;').replaceAll('>', '&gt;')
         .replaceAll('"', '&quot;').replaceAll("'", '&#39;');
-      const getClasses = new Function('getState', 'escapeHTML', 'increment', 'auth',
+      const getClasses = new Function('getState', 'escapeHTML', 'increment', 'auth', 'questionBank',
         modeSource + '\nreturn { classic: ClassicMode, duel: DuelMode, survival: SurvivalMode, time: TimeTrialMode, daily: DailyChallengeMode };');
-      const modes = getClasses(getState, escapeHTML, x => x, { currentUser: null });
+      const modes = getClasses(getState, escapeHTML, x => x, { currentUser: null }, categoryMetadata);
       const mode = new modes[modeKey]();
       await mode.init(Object.values(questions).slice(0, modeKey === 'survival' ? 4 : 3), {
         mode: modeKey, challengeDate: '2026-12-07'
@@ -81,7 +83,7 @@ async function checkRound(context, { viewport, language, modeKey, testCase }) {
       window.__quizSmoke = mode;
       mode.afterQuestionRendered?.();
       mode.focusQuestion();
-    }, { modeSource, questions, language, modeKey });
+    }, { modeSource, questions, language, modeKey, categoryMetadata });
     await page.evaluate(theme => { document.documentElement.dataset.theme = theme; }, viewport.name === 'mobile' ? 'light' : 'dark');
 
     for (let round = 0; round < 3; round++) {
