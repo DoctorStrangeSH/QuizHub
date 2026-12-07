@@ -27,7 +27,8 @@ try {
     try {
       const response = await page.goto(baseUrl, { waitUntil: 'domcontentloaded', timeout: 30000 });
       if (!response?.ok()) throw new Error('HTTP response not OK: ' + response?.status());
-      await page.locator('#initial-splash.hidden').waitFor({ timeout: 30000 });
+      // The splash can already be display:none when the app starts quickly.
+      await page.locator('#initial-splash').waitFor({ state: 'hidden', timeout: 30000 });
       await page.locator('#app-root').getByText('QuizHub', { exact: true }).first().waitFor({ timeout: 15000 });
       const logo = page.locator('.auth-logo-image');
       await logo.waitFor({ state: 'visible', timeout: 15000 });
