@@ -4,7 +4,7 @@
 
   # QuizHub
 
-  **Браузерная викторина · 945 вопросов · 14 категорий · 5 режимов**
+  **Браузерная викторина · 1005 вопросов · 16 категорий · 5 режимов**
 
   [Играть](https://doctorstrangesh.github.io/QuizHub/) ·
   [Предпросмотр Spark](https://quizhub-spark-preview.web.app/) ·

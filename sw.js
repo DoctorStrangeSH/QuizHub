@@ -1,4 +1,4 @@
-const CACHE_NAME = 'quizhub-v10';
+const CACHE_NAME = 'quizhub-v11';
 const SCOPE = new URL(self.registration.scope);
 const scoped = (path) => new URL(path, SCOPE).href;
 const OFFLINE_PAGE = scoped('offline.html');

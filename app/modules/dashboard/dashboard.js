@@ -152,18 +152,23 @@ export async function renderDashboard() {
         </div>
         <div class="category-modal" id="category-modal" role="dialog" aria-modal="true" aria-labelledby="category-modal-title" aria-hidden="true">
             <div class="category-modal-backdrop" aria-hidden="true" onclick="window.closeCategoryModal()"></div>
-            <div class="category-modal-content glass-card">
+            <div class="category-modal-content spark-topic-dialog glass-card">
                 <div class="category-modal-header">
-                    <h3 id="category-modal-title"><i class="bi bi-grid-3x3-gap-fill" aria-hidden="true"></i> Выберите категорию</h3>
-                    <button class="modal-close-btn" type="button" aria-label="Закрыть выбор категории" onclick="window.closeCategoryModal()">✕</button>
+                    <h3 id="category-modal-title"><i class="bi bi-grid-3x3-gap-fill" aria-hidden="true"></i> ${isEN ? 'Choose a category' : 'Выберите категорию'}</h3>
+                    <button class="modal-close-btn" type="button" aria-label="${isEN ? 'Close category picker' : 'Закрыть выбор категории'}" onclick="window.closeCategoryModal()">✕</button>
                 </div>
-                <div class="category-modal-body">
+                <div class="spark-topic-search">
+                    <label class="quiz-sr-only" for="quiz-category-search">${isEN ? 'Find a category' : 'Найти категорию'}</label>
+                    <input id="quiz-category-search" class="input-glass" type="search" autocomplete="off" placeholder="${isEN ? 'Find a category…' : 'Найти категорию…'}" aria-controls="quiz-category-results">
+                </div>
+                <div class="category-modal-body" id="quiz-category-results">
                     ${categoriesModalHTML}
                     <button type="button" class="sidebar-cat-item ${window.gameSettings?.category === 'all' ? 'active' : ''}" data-category="all" aria-pressed="${window.gameSettings?.category === 'all'}" onclick="window.selectCategorySidebar('all', this)">
                         <span class="sidebar-cat-icon">🎲</span>
                         <span class="sidebar-cat-name">${getState().language === 'ru' ? 'Всё сразу' : 'All'}</span>
                         <span class="sidebar-cat-check" aria-hidden="true">✓</span>
                     </button>
+                    <p class="spark-topic-empty" role="status" hidden>${isEN ? 'No matching categories.' : 'Категории не найдены.'}</p>
                 </div>
             </div>
         </div>
@@ -212,13 +217,32 @@ export function attachDashboardListeners() {
         window.gameSettings.difficulty = el.dataset.difficulty;
     };
     let categoryReturnFocus = null;
+    const categoryModal = document.getElementById('category-modal');
+    const search = categoryModal.querySelector('#quiz-category-search');
+    const results = categoryModal.querySelector('#quiz-category-results');
+    const topicOptions = [...results.querySelectorAll('.sidebar-cat-item')];
+    const normalize = value => value.trim().toLowerCase().replaceAll('ё', 'е');
+    const filterCategories = () => {
+        const term = normalize(search.value);
+        let matches = 0;
+        for (const item of topicOptions) {
+            const label = item.querySelector('.sidebar-cat-name').textContent;
+            item.hidden = !(normalize(label).includes(term) || item.dataset.category.includes(term));
+            if (!item.hidden) matches++;
+        }
+        results.querySelector('.spark-topic-empty').hidden = matches > 0;
+        results.scrollTop = 0;
+    };
+    search.addEventListener('input', filterCategories);
     window.openCategoryModal = () => {
         const modal = document.getElementById('category-modal');
         categoryReturnFocus = document.activeElement;
         modal.classList.add('open');
         modal.setAttribute('aria-hidden', 'false');
         document.body.style.overflow = 'hidden';
-        modal.querySelector('.sidebar-cat-item.active, .sidebar-cat-item, .modal-close-btn')?.focus();
+        search.value = '';
+        filterCategories();
+        modal.querySelector('.modal-close-btn')?.focus({ preventScroll: true });
     };
     window.closeCategoryModal = () => {
         const modal = document.getElementById('category-modal');
@@ -228,11 +252,10 @@ export function attachDashboardListeners() {
         categoryReturnFocus?.focus?.();
         categoryReturnFocus = null;
     };
-    const categoryModal = document.getElementById('category-modal');
     categoryModal?.addEventListener('keydown', (event) => {
         if (event.key === 'Escape') { event.preventDefault(); window.closeCategoryModal(); return; }
         if (event.key !== 'Tab') return;
-        const focusable = [...categoryModal.querySelectorAll('button:not(:disabled)')];
+        const focusable = [...categoryModal.querySelectorAll('button:not(:disabled):not([hidden]), input[type=search]')];
         if (!focusable.length) return;
         const first = focusable[0], last = focusable[focusable.length - 1];
         if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
@@ -246,7 +269,7 @@ export function attachDashboardListeners() {
         const icon = el.querySelector('.sidebar-cat-icon').textContent;
         const name = el.querySelector('.sidebar-cat-name').textContent;
         document.getElementById('selected-category-display').textContent = `${icon} ${name}`;
-        setTimeout(() => window.closeCategoryModal(), 150);
+        window.closeCategoryModal();
     };
     window.startDailyChallenge = (dateKey) => {
         // Always take today's UTC date on click; a dashboard can cross midnight.

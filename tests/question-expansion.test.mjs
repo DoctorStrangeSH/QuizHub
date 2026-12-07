@@ -136,7 +136,7 @@ test('editorial replacements are active but superseded IDs are only available fo
     assert.ok(revisionCount >= 214);
     for (const [id, q] of legacy) assert.deepEqual(live.get(id), { ...q, retired: true });
     const active = buildQuestionCatalog(bank);
-    assert.equal(active.size, 945);
+    assert.equal(active.size, 1005);
     const retiredByPrompt = new Map([...legacy.values()].map(q => [q.category + ':' + q.questionEN, q]));
     const activeByPrompt = new Map([...active.values()].map(q => [q.category + ':' + q.questionEN, q]));
     for (const [category, replacements] of Object.entries(editorialRevisions)) {
@@ -163,8 +163,8 @@ test('editorial replacements are active but superseded IDs are only available fo
     }
 });
 
-test('all 945 active questions across all 14 categories have both explanations', () => {
-    assert.equal(Object.keys(bank).length, 14);
+test('all 1005 active questions across all 16 categories have both explanations', () => {
+    assert.equal(Object.keys(bank).length, 16);
     let count = 0;
     for (const [category, group] of Object.entries(bank)) {
         for (const level of difficulties) {
@@ -177,7 +177,7 @@ test('all 945 active questions across all 14 categories have both explanations',
             }
         }
     }
-    assert.equal(count, 945);
+    assert.equal(count, 1005);
 });
 
 test('an active Daily attempt resumes a retired question with its original options', async () => {
@@ -211,4 +211,38 @@ test('an active Daily attempt resumes a retired question with its original optio
         questionId:retired.id,answerIndex:retired.correctIndex});
     assert.equal(answered.status,'ready_to_complete');
     assert.equal(answered.answerResult.correct,true);
+});
+
+test('new topics provide ten distinct questions at each level with validated bilingual options', () => {
+    const catalog = buildQuestionCatalog(bank);
+    for (const category of ['mythology', 'logic']) {
+        assert.ok(bank[category].nameRU && bank[category].nameEN);
+        const prompts = { RU: new Set(), EN: new Set() };
+        for (const [i, difficulty] of difficulties.entries()) {
+            const questions = selectQuestions(catalog, { category, difficulty, count: 10 });
+            assert.equal(questions.length, 10);
+            assert.equal(new Set(questions.map(q => q.id)).size, 10);
+            for (const q of questions) for (const locale of ['RU', 'EN']) {
+                assert.equal(q.category, category);
+                assert.equal(q.points, [10, 20, 30][i]);
+                assert.equal(new Set(q['options' + locale].map(clean)).size, 4);
+                assert.ok(bank[category][difficulty].find(raw => raw.questionEN === q.questionEN)?.['explanation' + locale].length > 12);
+                const prompt = clean(q['question' + locale]);
+                assert.ok(!prompts[locale].has(prompt));
+                prompts[locale].add(prompt);
+            }
+        }
+    }
+});
+
+test('adding optional topics does not reshuffle the current daily challenge calendar', async () => {
+    const { createDailyChallenge } = await import('../app/modules/quiz/daily-challenge.js');
+    const { selectServerDailyQuestions } = await import('../server/daily-challenge-service.mjs');
+    const original = Object.fromEntries(Object.entries(bank).filter(([category]) => !['logic','mythology'].includes(category)));
+    const oldCatalog = buildQuestionCatalog(original);
+    const newCatalog = buildQuestionCatalog(bank);
+    for (const date of ['2026-12-06','2026-12-07','2026-12-08','2027-01-01']) {
+        assert.deepEqual(createDailyChallenge(date), createDailyChallenge(date, original));
+        assert.deepEqual(selectServerDailyQuestions(newCatalog,date), selectServerDailyQuestions(oldCatalog,date));
+    }
 });

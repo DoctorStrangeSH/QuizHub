@@ -13,6 +13,8 @@ import literatureQuestions from './literature.js';
 import foodQuestions from './food.js';
 import animalsQuestions from './animals.js';
 import spaceQuestions from './space.js';
+import mythologyQuestions from './mythology.js';
+import logicQuestions from './logic.js';
 
 /**
  * ВСЕ ВОПРОСЫ ИГРЫ
@@ -116,7 +118,9 @@ const originalQuestions = {
         nameEN: 'Space',
         icon: '🚀',
         ...spaceQuestions
-    }
+    },
+    mythology: { nameRU: 'Мифология', nameEN: 'Mythology', icon: '🏛️', ...mythologyQuestions },
+    logic: { nameRU: 'Логика', nameEN: 'Logic', icon: '🧩', ...logicQuestions }
 };
 
 const { active: allQuestions, retired: retiredQuestionBank } = applyEditorialRevisions(originalQuestions);

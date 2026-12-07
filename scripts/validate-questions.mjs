@@ -2,7 +2,7 @@ import questionBank from '../app/data/questions/index.js';
 
 const categories = [
   'science', 'history', 'sports', 'movies', 'gaming', 'geography', 'technology',
-  'art', 'music', 'it', 'literature', 'food', 'animals', 'space'
+  'art', 'music', 'it', 'literature', 'food', 'animals', 'space', 'mythology', 'logic'
 ];
 const difficulties = ['easy', 'medium', 'hard'];
 const errors = [];
