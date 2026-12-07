@@ -53,3 +53,9 @@ jobs:
           GOOGLE_CLOUD_PROJECT: demo-quizhub
           CI: 'true'
         run: npx --yes firebase-tools@latest emulators:exec --config firebase.rules-preview.json --project demo-quizhub --only auth,firestore "node --test functions/test-quiz-session-rules-emulator.mjs"
+      - name: Verify profile and chat privacy candidate in separate emulators
+        env:
+          GCLOUD_PROJECT: demo-quizhub
+          GOOGLE_CLOUD_PROJECT: demo-quizhub
+          CI: 'true'
+        run: npx --yes firebase-tools@latest emulators:exec --config firebase.privacy-preview.json --project demo-quizhub --only auth,firestore "node --test functions/test-privacy-cutover-rules-emulator.mjs functions/test-quiz-session-rules-emulator.mjs"
