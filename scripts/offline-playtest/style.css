@@ -154,3 +154,10 @@ body[data-cabinet] .quiz-result .arcade-emblem {
 .arcade-mode:has(input:checked) { box-shadow:none; }
 @media (max-width:760px) { .arcade-mode img { width:51px; } }
 @media (max-width:460px) { .arcade-mode img { width:36px; } }
+
+.arcade-topic-search { grid-column: 1 / -1; min-width: 0; }
+.arcade-topic-search input { width: 100%; min-width: 0; padding: .55rem .65rem; border: 1px solid #66809f; border-radius: 9px; background: #162039; color: #f4f7ff; font: inherit; }
+.arcade-topic-matches { display: flex; flex-wrap: wrap; gap: .4rem; }
+.arcade-topic-matches:not(:empty) { margin-top: .4rem; }
+.arcade-topic-matches button { min-width: 0; min-height: 44px; padding: .3rem .65rem; border: 1px solid #66809f; border-radius: 9px; background: #263556; color: #f4f7ff; font: inherit; cursor: pointer; }
+.arcade-topic-search :focus-visible { outline: 2px solid #a4d8ff; outline-offset: 2px; }

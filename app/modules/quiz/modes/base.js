@@ -1,31 +1,9 @@
+import questionBank from '../../../data/questions/index.js';
 import { mixedQuestionOrder } from '../../../data/questions/mixed-order.js';
 import { getState } from '../../../store/state.js';
 import { calculateQuizRewards } from '../rewards.js';
 import { escapeHTML } from '../escape-html.js';
 import { auth, db, doc, getDoc, updateDoc, increment } from '../../../firebase-config.js';
-
-const CATEGORY_NAMES = {
-    science: { ru: 'Наука', en: 'Science' },
-    history: { ru: 'История', en: 'History' },
-    sports: { ru: 'Спорт', en: 'Sports' },
-    movies: { ru: 'Кино', en: 'Movies' },
-    gaming: { ru: 'Видеоигры', en: 'Video Games' },
-    geography: { ru: 'География', en: 'Geography' },
-    technology: { ru: 'Технологии', en: 'Technology' },
-    art: { ru: 'Искусство', en: 'Art' },
-    music: { ru: 'Музыка', en: 'Music' },
-    it: { ru: 'IT', en: 'IT' },
-    literature: { ru: 'Литература', en: 'Literature' },
-    food: { ru: 'Еда', en: 'Food' },
-    animals: { ru: 'Животные', en: 'Animals' },
-    space: { ru: 'Космос', en: 'Space' }
-};
-
-const CATEGORY_ICONS = {
-    science: '🔬', history: '📜', sports: '⚽', movies: '🎬', gaming: '🎮',
-    geography: '🌍', technology: '💻', art: '🎨', music: '🎵',
-    it: '🖥️', literature: '📖', food: '🍕', animals: '🦁', space: '🚀'
-};
 
 export class BaseMode {
     constructor() {
@@ -83,11 +61,11 @@ export class BaseMode {
     }
 
     getCategoryName(cat, lang) {
-        return CATEGORY_NAMES[cat]?.[lang] || cat;
+        return Object.prototype.hasOwnProperty.call(questionBank, cat) ? questionBank[cat][lang === 'en' ? 'nameEN' : 'nameRU'] : cat;
     }
 
     getCategoryIcon(cat) {
-        return CATEGORY_ICONS[cat] || '📚';
+        return Object.prototype.hasOwnProperty.call(questionBank, cat) ? questionBank[cat].icon : '📚';
     }
 
     getCurrentQuestion() {
@@ -115,7 +93,7 @@ export class BaseMode {
                     <div class="d-flex justify-content-between align-items-center mb-2">
                         <span class="text-secondary" data-quiz-progress-label>${this.getProgressText()}</span>
                         <div class="d-flex align-items-center gap-3">
-                            <span class="text-secondary small">${catIcon} ${escapeHTML(catName)}</span>
+                            <span class="text-secondary small" data-question-category>${catIcon} ${escapeHTML(catName)}</span>
                             <span class="text-gradient fw-bold" data-live-score>${this.score} ${isRU ? 'очков' : 'points'}</span>
                         </div>
                     </div>
